@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#059669" />
+    <title>Offline | Nitsuh Foods &amp; Ordering System</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: #f8f9fa;
+        color: #1c1917;
+      }
+      .card {
+        max-width: 420px;
+        width: 100%;
+        background: #ffffff;
+        border: 1px solid #e7e5e4;
+        border-radius: 24px;
+        padding: 32px 24px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+      }
+      .logo {
+        width: 72px;
+        height: 72px;
+        border-radius: 18px;
+        margin: 0 auto 16px;
+        display: block;
+      }
+      .badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: #fef3c7;
+        color: #92400e;
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 12px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 20px;
+        font-weight: 800;
+      }
+      p {
+        margin: 0 0 24px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: #57534e;
+      }
+      button {
+        appearance: none;
+        border: 0;
+        border-radius: 14px;
+        background: #059669;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 700;
+        padding: 12px 22px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #047857;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <img class="logo" src="/icons/icon-192x192.png" alt="Nitsuh Foods" />
+      <div class="badge">Offline Mode</div>
+      <h1>Connection Unavailable</h1>
+      <p>
+        Nitsuh Foods &amp; Cafe Operations requires an active network connection to sync live orders, kitchen tickets, and stock balances.
+      </p>
+      <button type="button" onclick="window.location.reload()">Retry Connection</button>
+    </main>
+  </body>
+</html>
