@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 
 const express = require('express');
@@ -70,6 +71,15 @@ export async function bootstrapServer(): Promise<any> {
         transform: true,
       }),
     );
+
+    const config = new DocumentBuilder()
+      .setTitle('5G Chicken / Cafe Ordering API')
+      .setDescription('API documentation for POS, Waiter, KDS, Barista, Inventory, and Analytics')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('docs', app, document);
 
     await app.init();
     cachedApp = expressApp;
