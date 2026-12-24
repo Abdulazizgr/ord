@@ -1,6 +1,6 @@
 {
   "restaurant": {
-    "name": "Nitsuh Cafe & Restaurant",
+    "name": "5G Chicken",
     "source_url": "https://nitsuh-menu.vercel.app/"
   },
   "categories": [
@@ -535,7 +535,7 @@
       "name_so": null,
       "name_es": null,
       "description": "Tomato Sauce, Beef, Chicken, Boiled egg, Slice beef, Olive & Mozzarella Cheese",
-      "description_am": "የንፁህ ካፌ ልዩ ፒዛ በስጋ፣ ዶሮ፣ አትክልት እና በበዛ ሞዛሬላ ቺዝ።",
+      "description_am": "የ5G ቺክን ልዩ ፒዛ በስጋ፣ ዶሮ፣ አትክልት እና በበዛ ሞዛሬላ ቺዝ።",
       "description_so": null,
       "description_es": null,
       "price": 1092.5,
@@ -592,12 +592,12 @@
       "id": "item_burge_nitsuhspecialbu_10",
       "restaurant_id": "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
       "category_id": "cat_burger_20",
-      "name": "Nitsuh Special Burger",
-      "name_am": "ንፁህ ስፔሻል በርገር",
+      "name": "5G Chicken Special Burger",
+      "name_am": "5G ቺክን ስፔሻል በርገር",
       "name_so": null,
       "name_es": null,
       "description": "Double Beef, Double Cheese, Egg, House Mayo, tomato, onion, lettuce & Fries",
-      "description_am": "በንፁህ ካፌ የተዘጋጀ ልዩ ስፔሻል የበሬ ስጋ በርገር ከተጠበሰ ቺዝ እና ድንች ጥብስ ጋር።",
+      "description_am": "በ5G ቺክን የተዘጋጀ ልዩ ስፔሻል የበሬ ስጋ በርገር ከተጠበሰ ቺዝ እና ድንች ጥብስ ጋር።",
       "description_so": null,
       "description_es": null,
       "price": 800,

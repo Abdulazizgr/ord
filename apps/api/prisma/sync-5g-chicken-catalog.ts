@@ -3,7 +3,7 @@ import { PrismaClient, LocationType } from '@prisma/client';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🚀 Syncing Nitsuh Menu Categories, Items & Bilingual Stock (production-safe)...');
+  console.log('🚀 Syncing 5G Chicken Menu Categories, Items & Bilingual Stock (production-safe)...');
 
   const [mainStore, kitchenStore, units] = await Promise.all([
     prisma.inventoryLocation.findUnique({ where: { type: LocationType.MAIN_STORE } }),

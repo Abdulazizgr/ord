@@ -53,7 +53,7 @@ export class NotificationsService {
     const envPriv = process.env.VAPID_PRIVATE_KEY;
     if (envPub && envPriv) {
       if (!this.vapidReady) {
-        webpush.setVapidDetails('mailto:alerts@nitsuhcafe.local', envPub, envPriv);
+        webpush.setVapidDetails('mailto:alerts@5gchicken.local', envPub, envPriv);
         this.vapidReady = true;
         this.cachedPublicKey = envPub;
       }
@@ -67,7 +67,7 @@ export class NotificationsService {
     const stored = (existing?.newValue as { publicKey?: string; privateKey?: string }) || {};
     if (stored.publicKey && stored.privateKey) {
       if (!this.vapidReady) {
-        webpush.setVapidDetails('mailto:alerts@nitsuhcafe.local', stored.publicKey, stored.privateKey);
+        webpush.setVapidDetails('mailto:alerts@5gchicken.local', stored.publicKey, stored.privateKey);
         this.vapidReady = true;
         this.cachedPublicKey = stored.publicKey;
       }
@@ -88,7 +88,7 @@ export class NotificationsService {
         },
       }).catch(() => {});
     }
-    webpush.setVapidDetails('mailto:alerts@nitsuhcafe.local', generated.publicKey, generated.privateKey);
+    webpush.setVapidDetails('mailto:alerts@5gchicken.local', generated.publicKey, generated.privateKey);
     this.vapidReady = true;
     this.cachedPublicKey = generated.publicKey;
     return generated;

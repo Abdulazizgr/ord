@@ -6,8 +6,8 @@ export class AppController {
   getHealth() {
     return {
       status: 'ok',
-      service: 'Nitsuh Cafe API',
-      message: '☕ Nitsuh Cafe API is running on Vercel Serverless',
+      service: '5G Chicken API',
+      message: '☕ 5G Chicken API is running on Vercel Serverless',
       timestamp: new Date().toISOString(),
     };
   }

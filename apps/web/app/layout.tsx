@@ -3,13 +3,13 @@ import './globals.css';
 import { PwaManager } from '@/components/PwaManager';
 
 export const metadata: Metadata = {
-  title: 'Nitsuh Foods & Cafe Operations System',
+  title: '5G Chicken Operations System',
   description: 'Enterprise Cafe POS, Kitchen Display System, and Dual-Store Inventory Management System - Addis Ababa, Ethiopia',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Nitsuh',
+    title: '5G Chicken',
   },
   icons: {
     icon: [
@@ -56,7 +56,7 @@ export default function RootLayout({
                   document.documentElement.setAttribute('data-theme', 'light');
                   document.documentElement.classList.remove('theme-dark', 'dark');
                   document.documentElement.classList.add('theme-light', 'light');
-                  var savedLang = localStorage.getItem('nitsuh_lang') === 'am' ? 'am' : 'en';
+                  var savedLang = localStorage.getItem('fiveg_chicken_lang') === 'am' ? 'am' : 'en';
                   document.documentElement.setAttribute('lang', savedLang);
                   document.documentElement.setAttribute('data-lang', savedLang);
                 } catch (e) {}

@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAppStore } from '@/lib/store';
-import { NitsuhLogo } from '@/components/NitsuhLogo';
+import { FiveGChickenLogo } from '@/components/FiveGChickenLogo';
 import {
   LogOut,
   Smartphone,
@@ -35,8 +35,8 @@ export function Navbar() {
 
   useEffect(() => {
     const handleUpdate = () => setPermissionsVer((v) => v + 1);
-    window.addEventListener('nitsuh_permissions_updated', handleUpdate);
-    return () => window.removeEventListener('nitsuh_permissions_updated', handleUpdate);
+    window.addEventListener('fiveg_chicken_permissions_updated', handleUpdate);
+    return () => window.removeEventListener('fiveg_chicken_permissions_updated', handleUpdate);
   }, []);
   const {
     currentUser,
@@ -169,13 +169,13 @@ export function Navbar() {
       refreshTabCounts();
       if (canSeeSlips) refreshSlipsCount();
     }, 20000);
-    window.addEventListener('nitsuh_inapp_notification', refreshTabCounts);
+    window.addEventListener('fiveg_chicken_inapp_notification', refreshTabCounts);
     socket.on('order:updated', refreshTabCounts);
     socket.on('inventory:updated', refreshTabCounts);
 
     return () => {
       clearInterval(countsInterval);
-      window.removeEventListener('nitsuh_inapp_notification', refreshTabCounts);
+      window.removeEventListener('fiveg_chicken_inapp_notification', refreshTabCounts);
       socket.off('order:updated', refreshTabCounts);
       socket.off('inventory:updated', refreshTabCounts);
       socket.off('tables:updated', handleTablesUpdated);
@@ -227,7 +227,7 @@ export function Navbar() {
         <div className="flex items-center justify-between gap-2 sm:gap-3 min-w-0">
           {/* Left: Brand Identity */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-shrink">
-            <NitsuhLogo variant="navbar" />
+            <FiveGChickenLogo variant="navbar" />
           </div>
 
           {/* Center: ROLE STATION OR OWNER/MANAGER TABS (xl+ when >4 items, md+ when <=4 items) */}

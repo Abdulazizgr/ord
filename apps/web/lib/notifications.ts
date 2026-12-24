@@ -26,7 +26,7 @@ export interface NotificationItem {
   read: boolean;
 }
 
-const STORAGE_KEY = 'nitsuh_notifications_history';
+const STORAGE_KEY = 'fiveg_chicken_notifications_history';
 const MAX_NOTIFICATIONS = 40;
 
 export function getStoredNotifications(): NotificationItem[] {
@@ -163,8 +163,8 @@ export function dispatchNotification(
     try {
       const notifOpts: NotificationOptions = {
         body: item.message,
-        icon: '/nitsuh-logo-circular.png',
-        badge: '/nitsuh-logo.png',
+        icon: '/5g-chicken-logo-circular.png',
+        badge: '/5g-chicken-logo.png',
         tag: item.dedupKey || item.type,
         data: { url: item.url || '/' },
       };
@@ -183,7 +183,7 @@ export function dispatchNotification(
   // 4. In-App Realtime Toast event
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
-      new CustomEvent('nitsuh_inapp_notification', {
+      new CustomEvent('fiveg_chicken_inapp_notification', {
         detail: item,
       }),
     );
@@ -197,7 +197,7 @@ export function markNotificationRead(id: string): void {
   const updated = current.map((n) => (n.id === id ? { ...n, read: true } : n));
   saveStoredNotifications(updated);
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('nitsuh_notifications_updated'));
+    window.dispatchEvent(new CustomEvent('fiveg_chicken_notifications_updated'));
   }
 }
 
@@ -206,13 +206,13 @@ export function markAllNotificationsRead(): void {
   const updated = current.map((n) => ({ ...n, read: true }));
   saveStoredNotifications(updated);
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('nitsuh_notifications_updated'));
+    window.dispatchEvent(new CustomEvent('fiveg_chicken_notifications_updated'));
   }
 }
 
 export function clearAllNotifications(): void {
   saveStoredNotifications([]);
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('nitsuh_notifications_updated'));
+    window.dispatchEvent(new CustomEvent('fiveg_chicken_notifications_updated'));
   }
 }

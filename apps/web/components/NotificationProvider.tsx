@@ -69,7 +69,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
           }
           merged.sort((a, b) => b.timestamp - a.timestamp);
           saveStoredNotifications(merged.slice(0, 40));
-          window.dispatchEvent(new CustomEvent('nitsuh_notifications_updated'));
+          window.dispatchEvent(new CustomEvent('fiveg_chicken_notifications_updated'));
           lastPollTsRef.current = Math.max(Date.now(), rows[0]?.timestamp || Date.now());
           return;
         }
@@ -102,7 +102,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     }, 5000);
 
     const handleForceSync = () => syncNotifications(false);
-    window.addEventListener('nitsuh_notifications_force_sync', handleForceSync);
+    window.addEventListener('fiveg_chicken_notifications_force_sync', handleForceSync);
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -267,7 +267,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 
     return () => {
       clearInterval(pollInterval);
-      window.removeEventListener('nitsuh_notifications_force_sync', handleForceSync);
+      window.removeEventListener('fiveg_chicken_notifications_force_sync', handleForceSync);
       document.removeEventListener('visibilitychange', handleVisibility);
       socket.off('kitchen:order_ready', handleOrderReady);
       socket.off('waiter:new_order_note', handleNewOrderNote);

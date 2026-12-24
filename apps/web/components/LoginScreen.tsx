@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAppStore } from '@/lib/store';
 import { getDefaultRouteForRole } from '@/lib/route-guard';
 import { fetchApi } from '@/lib/api';
-import { NitsuhLogo } from '@/components/NitsuhLogo';
+import { FiveGChickenLogo } from '@/components/FiveGChickenLogo';
 import { Lock, KeyRound, ArrowRight, UserCircle, Check, HelpCircle, Sparkles, X, ShieldAlert, ChevronDown, Loader2, Globe } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 
@@ -83,7 +83,7 @@ export function LoginScreen() {
       .then((data) => {
         if (Array.isArray(data)) {
           setStaffList(data);
-          const savedStaffId = typeof window !== 'undefined' ? localStorage.getItem('nitsuh_last_staff_id') : null;
+          const savedStaffId = typeof window !== 'undefined' ? localStorage.getItem('fiveg_chicken_last_staff_id') : null;
           if (savedStaffId && data.some((s) => s.id === savedStaffId && s.role !== 'OWNER' && s.role !== 'MANAGER')) {
             setSelectedStaffId(savedStaffId);
           }
@@ -258,7 +258,7 @@ export function LoginScreen() {
       });
 
       if (typeof window !== 'undefined') {
-        localStorage.setItem('nitsuh_last_staff_id', selectedStaffId);
+        localStorage.setItem('fiveg_chicken_last_staff_id', selectedStaffId);
       }
 
       login(res.accessToken, res.user);
@@ -360,9 +360,9 @@ export function LoginScreen() {
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
 
       <div className="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-stone-200/50 border border-stone-200/80 overflow-hidden relative z-10 transition-all">
-        {/* Header Branding: Clean Circular Nitsuh Brand Emblem & Identity */}
+        {/* Header Branding: Clean Circular 5G Chicken Brand Emblem & Identity */}
         <div className="p-6 pb-4 text-center border-b border-stone-100 bg-gradient-to-b from-stone-50/60 to-white">
-          <NitsuhLogo variant="login" />
+          <FiveGChickenLogo variant="login" />
         </div>
 
         {/* Modern Segmented Tab Switch (Staff PIN vs Manager Password) */}
@@ -479,7 +479,7 @@ export function LoginScreen() {
                             setError(null);
                             setPin('');
                             if (typeof window !== 'undefined') {
-                              localStorage.setItem('nitsuh_last_staff_id', staff.id);
+                              localStorage.setItem('fiveg_chicken_last_staff_id', staff.id);
                             }
                           }}
                           className={`w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-left transition cursor-pointer ${

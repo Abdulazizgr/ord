@@ -18,7 +18,7 @@ export class InventoryController {
 
   @Post('sync-catalog')
   async syncCatalog() {
-    await this.inventoryService.syncNitsuhCatalogSafely();
+    await this.inventoryService.syncFiveGChickenCatalogSafely();
     return { success: true };
   }
 

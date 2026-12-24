@@ -94,7 +94,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, RoleConfig> = {
 
 import { fetchApi } from '@/lib/api';
 
-const STORAGE_KEY = 'nitsuh_role_permissions';
+const STORAGE_KEY = 'fiveg_chicken_role_permissions';
 
 let inMemoryPermissions: Record<string, RoleConfig> | null = null;
 
@@ -119,7 +119,7 @@ export function setLocalRolePermissions(permissions: Record<string, RoleConfig>)
   };
   if (typeof window !== 'undefined') {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(inMemoryPermissions));
-    window.dispatchEvent(new Event('nitsuh_permissions_updated'));
+    window.dispatchEvent(new Event('fiveg_chicken_permissions_updated'));
   }
 }
 

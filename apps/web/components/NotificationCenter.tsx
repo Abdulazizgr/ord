@@ -43,12 +43,12 @@ export function NotificationCenter() {
     refresh();
 
     const handleUpdate = () => refresh();
-    window.addEventListener('nitsuh_inapp_notification', handleUpdate);
-    window.addEventListener('nitsuh_notifications_updated', handleUpdate);
+    window.addEventListener('fiveg_chicken_inapp_notification', handleUpdate);
+    window.addEventListener('fiveg_chicken_notifications_updated', handleUpdate);
 
     return () => {
-      window.removeEventListener('nitsuh_inapp_notification', handleUpdate);
-      window.removeEventListener('nitsuh_notifications_updated', handleUpdate);
+      window.removeEventListener('fiveg_chicken_inapp_notification', handleUpdate);
+      window.removeEventListener('fiveg_chicken_notifications_updated', handleUpdate);
     };
   }, []);
 
@@ -106,7 +106,7 @@ export function NotificationCenter() {
           setIsOpen(next);
           if (next) {
             refresh();
-            window.dispatchEvent(new CustomEvent('nitsuh_notifications_force_sync'));
+            window.dispatchEvent(new CustomEvent('fiveg_chicken_notifications_force_sync'));
           }
         }}
         className="relative p-2 rounded-full bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-700 transition cursor-pointer active:scale-95"

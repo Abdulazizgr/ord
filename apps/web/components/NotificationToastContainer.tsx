@@ -36,9 +36,9 @@ export function NotificationToastContainer() {
       }, 6000);
     };
 
-    window.addEventListener('nitsuh_inapp_notification', handleNotification);
+    window.addEventListener('fiveg_chicken_inapp_notification', handleNotification);
     return () => {
-      window.removeEventListener('nitsuh_inapp_notification', handleNotification);
+      window.removeEventListener('fiveg_chicken_inapp_notification', handleNotification);
     };
   }, []);
 

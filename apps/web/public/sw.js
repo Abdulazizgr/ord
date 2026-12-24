@@ -1,5 +1,5 @@
-// Nitsuh Cafe Operations PWA Service Worker
-const CACHE_NAME = 'nitsuh-pwa-v2';
+// 5G Chicken Operations PWA Service Worker
+const CACHE_NAME = '5g-chicken-pwa-v2';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [
@@ -8,8 +8,8 @@ const PRECACHE_ASSETS = [
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
   '/icons/apple-touch-icon.png',
-  '/nitsuh-logo.png',
-  '/nitsuh-logo-circular.png',
+  '/5g-chicken-logo.png',
+  '/5g-chicken-logo-circular.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -70,7 +70,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/icons/') ||
     url.pathname.startsWith('/menu-images/') ||
     url.pathname === '/manifest.json' ||
-    url.pathname.startsWith('/nitsuh-logo');
+    url.pathname.startsWith('/5g-chicken-logo');
 
   if (isStaticAsset) {
     event.respondWith(
@@ -93,7 +93,7 @@ self.addEventListener('fetch', (event) => {
 
 // Handle incoming Web Push Notifications
 self.addEventListener('push', (event) => {
-  let data = { title: 'Nitsuh Order Alert', body: 'New restaurant activity update', url: '/' };
+  let data = { title: '5G Chicken Order Alert', body: 'New restaurant activity update', url: '/' };
   if (event.data) {
     try {
       data = event.data.json();
@@ -107,7 +107,7 @@ self.addEventListener('push', (event) => {
     icon: '/icons/icon-192x192.png',
     badge: '/icons/icon-192x192.png',
     vibrate: [150, 80, 150],
-    tag: data.tag || 'nitsuh-alert',
+    tag: data.tag || '5g-chicken-alert',
     renotify: false,
     data: {
       url: data.url || '/',
@@ -120,7 +120,7 @@ self.addEventListener('push', (event) => {
   };
 
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Nitsuh Foods', options)
+    self.registration.showNotification(data.title || '5G Chicken', options)
   );
 });
 

@@ -1,7 +1,7 @@
 import { BaristaDisplayView } from '@/components/BaristaDisplayView';
 
 export const metadata = {
-  title: 'Barista Display | Nitsuh Foods & Cafe',
+  title: 'Barista Display | 5G Chicken',
 };
 
 export default function BaristaPage() {

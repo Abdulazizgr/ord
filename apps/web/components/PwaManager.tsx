@@ -9,7 +9,7 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-const DISMISS_STORAGE_KEY = 'nitsuh_pwa_install_dismissed_at';
+const DISMISS_STORAGE_KEY = 'fiveg_chicken_pwa_install_dismissed_at';
 const DISMISS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const PTR_THRESHOLD = 72;
 const PTR_MAX_PULL = 112;
@@ -256,11 +256,11 @@ export function PwaManager() {
         <div className="fixed bottom-4 right-4 z-50 flex items-center gap-3 rounded-2xl bg-white/95 px-3.5 py-2.5 text-stone-900 shadow-xl border border-stone-200 backdrop-blur-md max-w-[calc(100vw-2rem)]">
           <img
             src="/icons/icon-192x192.png"
-            alt="Nitsuh"
+            alt="5G Chicken"
             className="h-9 w-9 rounded-xl flex-shrink-0"
           />
           <div className="min-w-0">
-            <div className="text-xs font-extrabold text-stone-900 truncate">{t('pwa_install_title', 'Install Nitsuh App')}</div>
+            <div className="text-xs font-extrabold text-stone-900 truncate">{t('pwa_install_title', 'Install 5G Chicken App')}</div>
             <div className="text-[11px] text-stone-500 truncate">{t('pwa_install_sub', 'Fast full-screen terminal access')}</div>
           </div>
           <button

@@ -1,4 +1,4 @@
-# Deploying Nitsuh Cafe Backend (@cafe/api) to Vercel
+# Deploying 5G Chicken Backend (@cafe/api) to Vercel
 
 This guide outlines how to deploy the NestJS API backend to Vercel as a Serverless function.
 
@@ -23,7 +23,7 @@ This guide outlines how to deploy the NestJS API backend to Vercel as a Serverle
 ### 2. Configure Project Settings
 In the **Configure Project** screen:
 
-1. **Project Name:** e.g. `nitsuh-api`
+1. **Project Name:** e.g. `5g-chicken-api`
 2. **Framework Preset:** Select **Other** (or leave as auto-detected).
 3. **Root Directory:** Click **Edit** and select:
    ```
@@ -51,24 +51,24 @@ Click **Deploy**. Vercel will:
 1. Install monorepo dependencies with `pnpm`.
 2. Run `prisma generate` to generate the Prisma Client for the Vercel Linux environment.
 3. Build the NestJS backend and bundle the serverless entrypoint `api/index.ts`.
-4. Assign a production URL (e.g. `https://nitsuh-api.vercel.app`).
+4. Assign a production URL (e.g. `https://5g-chicken-api.vercel.app`).
 
 ---
 
 ## Testing Your Deployed API
 
 - **Root Health Check:**
-  `GET https://nitsuh-api.vercel.app/`
+  `GET https://5g-chicken-api.vercel.app/`
   Returns:
   ```json
   {
     "status": "ok",
-    "service": "Nitsuh Cafe API",
-    "message": "☕ Nitsuh Cafe API is running on Vercel Serverless"
+    "service": "5G Chicken API",
+    "message": "☕ 5G Chicken API is running on Vercel Serverless"
   }
   ```
 - **Staff List:**
-  `GET https://nitsuh-api.vercel.app/auth/staff`
+  `GET https://5g-chicken-api.vercel.app/auth/staff`
 
 ---
 
@@ -77,6 +77,6 @@ Click **Deploy**. Vercel will:
 In your Frontend Vercel Project (or `.env.local` for local development):
 Set the environment variable:
 ```env
-NEXT_PUBLIC_API_URL="https://nitsuh-api.vercel.app"
+NEXT_PUBLIC_API_URL="https://5g-chicken-api.vercel.app"
 ```
 Re-deploy the frontend, and all POS, Waiter Pad, and Owner Dashboard requests will automatically route to your Vercel-hosted backend.

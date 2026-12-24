@@ -5,7 +5,7 @@ import { seedRealMenu } from './seed-real-menu';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Starting comprehensive seed with Nitsuh Foods & Cafe data...');
+  console.log('🌱 Starting comprehensive seed with 5G Chicken data...');
 
   // 1. Create Default Users (Owner, Manager, Cashier, Waiter, Kitchen, Storekeepers)
   const defaultPassword = await bcrypt.hash('password123', 10);
@@ -461,7 +461,7 @@ async function main() {
   await prisma.businessSettings.upsert({
     where: { id: 'default' },
     update: {
-      cafeName: 'Nitsuh Foods & Cafe',
+      cafeName: '5G Chicken',
       currencySymbol: 'ETB',
       address: 'Addis Ababa, Ethiopia',
       phone: '0966833177',
@@ -470,7 +470,7 @@ async function main() {
     },
     create: {
       id: 'default',
-      cafeName: 'Nitsuh Foods & Cafe',
+      cafeName: '5G Chicken',
       currencySymbol: 'ETB',
       taxRate: 15.00, // 15% Ethiopian VAT
       serviceChargeRate: 0.00,
@@ -481,10 +481,10 @@ async function main() {
     }
   });
 
-  // Seed authentic extracted Nitsuh menu items and categories
+  // Seed authentic extracted 5G Chicken menu items and categories
   await seedRealMenu();
 
-  console.log('✅ Seed completed successfully with realistic Nitsuh Foods data!');
+  console.log('✅ Seed completed successfully with realistic 5G Chicken data!');
 }
 
 main()

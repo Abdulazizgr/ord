@@ -40,7 +40,7 @@ html[data-lang="am"] .text-\[11px\] {
 }
 
 /* ==========================================================================
-   NITSUH FOODS & CAFE - DESIGN TOKENS & SYSTEM THEME PALETTE
+   5G CHICKEN - DESIGN TOKENS & SYSTEM THEME PALETTE
    ========================================================================== */
 
 :root,
@@ -77,20 +77,20 @@ html[data-lang="am"] .text-\[11px\] {
 
 @layer components {
   /* Centralized Page & Component Primitives for All Station Views */
-  .nitsuh-page {
+  .fiveg-chicken-page {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     font-family: 'Plus Jakarta Sans', Outfit, system-ui, sans-serif;
   }
 
-  .nitsuh-card {
+  .fiveg-chicken-card {
     background-color: var(--bg-surface);
     border: 1px solid var(--border-subtle);
     border-radius: 1.5rem;
     box-shadow: var(--shadow-card);
   }
 
-  .nitsuh-badge-primary {
+  .fiveg-chicken-badge-primary {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -106,7 +106,7 @@ html[data-lang="am"] .text-\[11px\] {
     border: 1px solid #A7F3D0;
   }
 
-  .nitsuh-badge-muted {
+  .fiveg-chicken-badge-muted {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -122,7 +122,7 @@ html[data-lang="am"] .text-\[11px\] {
     border: 1px solid #E4E4E7;
   }
 
-  .nitsuh-btn-primary {
+  .fiveg-chicken-btn-primary {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -137,14 +137,14 @@ html[data-lang="am"] .text-\[11px\] {
     cursor: pointer;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   }
-  .nitsuh-btn-primary:hover {
+  .fiveg-chicken-btn-primary:hover {
     background-color: #047857;
   }
-  .nitsuh-btn-primary:active {
+  .fiveg-chicken-btn-primary:active {
     transform: scale(0.98);
   }
 
-  .nitsuh-btn-secondary {
+  .fiveg-chicken-btn-secondary {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -159,21 +159,21 @@ html[data-lang="am"] .text-\[11px\] {
     transition: all 0.15s ease;
     cursor: pointer;
   }
-  .nitsuh-btn-secondary:hover {
+  .fiveg-chicken-btn-secondary:hover {
     background-color: #E4E4E7;
   }
-  .nitsuh-btn-secondary:active {
+  .fiveg-chicken-btn-secondary:active {
     transform: scale(0.98);
   }
 
-  .nitsuh-stat-card {
+  .fiveg-chicken-stat-card {
     background-color: #F8F9FA;
     border: 1px solid #E5E7EB;
     border-radius: 1rem;
     padding: 0.75rem 1rem;
   }
 
-  .nitsuh-input {
+  .fiveg-chicken-input {
     width: 100%;
     background-color: #F8F9FA;
     border: 1px solid #E5E7EB;
@@ -184,7 +184,7 @@ html[data-lang="am"] .text-\[11px\] {
     color: #18181B;
     transition: all 0.15s ease;
   }
-  .nitsuh-input:focus {
+  .fiveg-chicken-input:focus {
     outline: none;
     background-color: #FFFFFF;
     border-color: #059669;
@@ -281,7 +281,7 @@ html:not(.dark),
 }
 
 /* Shimmer Skeleton & Subtle Background Progress Bar */
-@keyframes nitsuh-shimmer {
+@keyframes fiveg-chicken-shimmer {
   0% {
     background-position: -200% 0;
   }
@@ -290,7 +290,7 @@ html:not(.dark),
   }
 }
 
-@keyframes nitsuh-indeterminate {
+@keyframes fiveg-chicken-indeterminate {
   0% {
     transform: translateX(-100%);
   }
@@ -302,11 +302,11 @@ html:not(.dark),
 .skeleton-shimmer {
   background: linear-gradient(90deg, #edeae5 20%, #f7f5f2 50%, #edeae5 80%);
   background-size: 200% 100%;
-  animation: nitsuh-shimmer 1.4s ease-in-out infinite;
+  animation: fiveg-chicken-shimmer 1.4s ease-in-out infinite;
 }
 
 .loading-progress-bar {
-  animation: nitsuh-indeterminate 1.2s ease-in-out infinite;
+  animation: fiveg-chicken-indeterminate 1.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

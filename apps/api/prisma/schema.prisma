@@ -460,7 +460,7 @@ model PurchaseOrderItem {
 
 model BusinessSettings {
   id                   String   @id @default("default")
-  cafeName             String   @default("Nitsuh Foods & Cafe")
+  cafeName             String   @default("5G Chicken")
   currencySymbol       String   @default("ETB")
   taxRate              Decimal  @db.Decimal(5, 2) @default(15.00) // 15% Ethiopian VAT
   serviceChargeRate    Decimal  @db.Decimal(5, 2) @default(0.00)

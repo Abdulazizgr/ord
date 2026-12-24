@@ -164,14 +164,14 @@ export const translations: Record<Language, Record<string, string>> = {
     receipt_discount: 'Discount:',
     receipt_tip: 'Tip:',
     receipt_total: 'TOTAL:',
-    receipt_thank_you: 'Thank you for dining with Nitsuh Foods!',
+    receipt_thank_you: 'Thank you for dining with 5G Chicken!',
 
     // Brand Identity / House Name
-    brand_name: 'NITSUH',
-    brand_tag: 'FOODS',
+    brand_name: '5G',
+    brand_tag: 'CHICKEN',
     brand_slogan: 'Real Taste & Savoury Bites',
-    brand_full_title: 'NITSUH FOODS & CAFE',
-    brand_powered_by: 'System powered by Nitsuh POS',
+    brand_full_title: '5G CHICKEN',
+    brand_powered_by: 'System powered by 5G Chicken POS',
 
     // Payment Modal
     pay_process_tender: 'Process Tender',
@@ -525,7 +525,7 @@ export const translations: Record<Language, Record<string, string>> = {
     pwa_release_refresh: 'Release to refresh',
     pwa_refreshing: 'Refreshing...',
     pwa_offline: 'Offline — waiting for connection',
-    pwa_install_title: 'Install Nitsuh App',
+    pwa_install_title: 'Install 5G Chicken App',
     pwa_install_sub: 'Fast full-screen terminal access',
     pwa_install_btn: 'Install',
     notif_view_details: 'View Details',
@@ -754,14 +754,14 @@ export const translations: Record<Language, Record<string, string>> = {
     receipt_discount: 'ቅናሽ:',
     receipt_tip: 'ጉርሻ:',
     receipt_total: 'አጠቃላይ ድምር:',
-    receipt_thank_you: 'ከንጹህ ምግቦች ጋር ስለተመገቡ እናመሰግናለን!',
+    receipt_thank_you: 'ከ5G ቺክን ጋር ስለተመገቡ እናመሰግናለን!',
 
     // Brand Identity / House Name
-    brand_name: 'ንጹህ',
-    brand_tag: 'ምግቦች',
+    brand_name: '5G',
+    brand_tag: 'ቺክን',
     brand_slogan: 'እውነተኛ ጣዕም እና ልዩ መስተንግዶ',
-    brand_full_title: 'ንጹህ ምግቦች እና ካፌ',
-    brand_powered_by: 'በንጹህ ፖስ የቀረበ ሲስተም',
+    brand_full_title: '5G ቺክን',
+    brand_powered_by: 'በ5G ቺክን ፖስ የቀረበ ሲስተም',
 
     // Payment Modal
     pay_process_tender: 'ክፍያ መቀበያ',
@@ -1115,7 +1115,7 @@ export const translations: Record<Language, Record<string, string>> = {
     pwa_release_refresh: 'ለማደስ ልቀቅ',
     pwa_refreshing: 'በማደስ ላይ...',
     pwa_offline: 'ኢንተርኔት የለም — ግንኙነት በመጠበቅ ላይ',
-    pwa_install_title: 'ንጹህ አፕን ጫን',
+    pwa_install_title: '5G ቺክን አፕን ጫን',
     pwa_install_sub: 'በፍጥነት በስልክ ወይም ታብሌት ለመጠቀም',
     pwa_install_btn: 'ጫን',
     notif_view_details: 'ዝርዝር እይ',
@@ -1189,7 +1189,7 @@ export const translations: Record<Language, Record<string, string>> = {
 
 export type TranslationKey = string;
 
-const LANG_STORAGE_KEY = 'nitsuh_lang';
+const LANG_STORAGE_KEY = 'fiveg_chicken_lang';
 
 export function getLanguage(): Language {
   if (typeof window === 'undefined') return 'en';
@@ -1208,7 +1208,7 @@ export function setLanguage(lang: Language) {
   if (typeof window !== 'undefined') {
     localStorage.setItem(LANG_STORAGE_KEY, lang);
     syncDocumentLanguage(lang);
-    window.dispatchEvent(new CustomEvent('nitsuh_lang_changed', { detail: lang }));
+    window.dispatchEvent(new CustomEvent('fiveg_chicken_lang_changed', { detail: lang }));
   }
 }
 
@@ -1226,8 +1226,8 @@ export function useTranslation() {
       syncDocumentLanguage(next);
     };
 
-    window.addEventListener('nitsuh_lang_changed', handleLangChange);
-    return () => window.removeEventListener('nitsuh_lang_changed', handleLangChange);
+    window.addEventListener('fiveg_chicken_lang_changed', handleLangChange);
+    return () => window.removeEventListener('fiveg_chicken_lang_changed', handleLangChange);
   }, []);
 
   const t = (key: string, fallback?: string): string => {

@@ -1,4 +1,4 @@
-# Deploying Nitsuh Cafe Web Frontend (@cafe/web) to Vercel
+# Deploying 5G Chicken Web Frontend (@cafe/web) to Vercel
 
 The frontend is built with **Next.js 14 (App Router)**, which is Vercel's native framework. It requires zero custom server adapters or configuration files to deploy on Vercel.
 
@@ -22,7 +22,7 @@ The frontend is built with **Next.js 14 (App Router)**, which is Vercel's native
 ### 2. Configure Project Settings
 In the **Configure Project** screen:
 
-1. **Project Name:** `nitsuh-web` (or your preferred name)
+1. **Project Name:** `5g-chicken-web` (or your preferred name)
 2. **Framework Preset:** **Next.js** (detected automatically)
 3. **Root Directory:** Click **Edit** and select:
    ```
@@ -35,7 +35,7 @@ Under the **Environment Variables** section, add:
 
 | Variable | Value | Description |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | `https://nitsuh-api.vercel.app` | The public URL of your deployed backend API (without trailing slash) |
+| `NEXT_PUBLIC_API_URL` | `https://5g-chicken-api.vercel.app` | The public URL of your deployed backend API (without trailing slash) |
 
 > [!TIP]
 > If you haven't deployed the backend yet, deploy `apps/api` first to get its URL, or deploy the web frontend first and add `NEXT_PUBLIC_API_URL` under **Project Settings -> Environment Variables**, then trigger a redeploy.
@@ -51,5 +51,5 @@ In Vercel, you will have **two distinct projects** linked to this single GitHub 
 
 | Project | Root Directory | Framework Preset | Required Env Vars |
 |---|---|---|---|
-| **Backend API** (`nitsuh-api`) | `apps/api` | Other | `DATABASE_URL`, `JWT_SECRET`, `NODE_ENV=production` |
-| **Frontend Web** (`nitsuh-web`) | `apps/web` | Next.js | `NEXT_PUBLIC_API_URL` |
+| **Backend API** (`5g-chicken-api`) | `apps/api` | Other | `DATABASE_URL`, `JWT_SECRET`, `NODE_ENV=production` |
+| **Frontend Web** (`5g-chicken-web`) | `apps/web` | Next.js | `NEXT_PUBLIC_API_URL` |

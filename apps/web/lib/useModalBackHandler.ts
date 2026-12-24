@@ -14,7 +14,7 @@ export function useModalBackHandler(isOpen: boolean, onClose: () => void) {
     if (!isOpen || typeof window === 'undefined') return;
 
     let closedByPopstate = false;
-    window.history.pushState({ nitsuhModal: true }, '');
+    window.history.pushState({ fiveGChickenModal: true }, '');
 
     const handlePopState = () => {
       closedByPopstate = true;
@@ -24,7 +24,7 @@ export function useModalBackHandler(isOpen: boolean, onClose: () => void) {
     window.addEventListener('popstate', handlePopState);
     return () => {
       window.removeEventListener('popstate', handlePopState);
-      if (!closedByPopstate && window.history.state?.nitsuhModal) {
+      if (!closedByPopstate && window.history.state?.fiveGChickenModal) {
         window.history.back();
       }
     };

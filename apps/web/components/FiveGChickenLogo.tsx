@@ -4,24 +4,24 @@ import React from 'react';
 import Link from 'next/link';
 import { useTranslation } from '@/lib/i18n';
 
-interface NitsuhLogoProps {
+interface FiveGChickenLogoProps {
   variant?: 'navbar' | 'login' | 'hero' | 'compact';
   showSubtitle?: boolean;
   className?: string;
 }
 
-export function NitsuhLogo({
+export function FiveGChickenLogo({
   variant = 'navbar',
   showSubtitle,
   className = '',
-}: NitsuhLogoProps) {
+}: FiveGChickenLogoProps) {
   const { t } = useTranslation();
   const shouldShowSubtitle = showSubtitle !== undefined ? showSubtitle : variant === 'login' || variant === 'hero';
 
-  const brandName = t('brand_name', 'NITSUH');
-  const brandTag = t('brand_tag', 'FOODS');
+  const brandName = t('brand_name', '5G');
+  const brandTag = t('brand_tag', 'CHICKEN');
   const brandSlogan = t('brand_slogan', 'Real Taste & Savoury Bites');
-  const brandFullTitle = t('brand_full_title', 'NITSUH FOODS & CAFE');
+  const brandFullTitle = t('brand_full_title', '5G CHICKEN');
 
   if (variant === 'login' || variant === 'hero') {
     return (
@@ -30,7 +30,7 @@ export function NitsuhLogo({
         <div className="relative mb-3 flex items-center justify-center">
           <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full shadow-md ring-2 ring-stone-200/80 flex items-center justify-center overflow-hidden transition-transform duration-300 hover:scale-105">
             <img
-              src="/nitsuh-logo.png"
+              src="/5g-chicken-logo.png"
               alt={brandFullTitle}
               className="w-full h-full object-cover"
             />
@@ -68,7 +68,7 @@ export function NitsuhLogo({
       <div className="relative flex-shrink-0">
         <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full shadow-2xs ring-1 ring-stone-200/90 flex items-center justify-center overflow-hidden transition-transform duration-200 group-hover:scale-105">
           <img
-            src="/nitsuh-logo.png"
+            src="/5g-chicken-logo.png"
             alt={brandFullTitle}
             className="w-full h-full object-cover"
           />

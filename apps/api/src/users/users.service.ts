@@ -145,7 +145,7 @@ export class UsersService {
     }
 
     // Internal system email generated from employee code
-    const internalEmail = `${code.toLowerCase().replace(/[^a-z0-9]/g, '')}@nitsuh.local`;
+    const internalEmail = `${code.toLowerCase().replace(/[^a-z0-9]/g, '')}@5gchicken.local`;
 
     // Hash password (default to nitsuh123 if not provided)
     const rawPass = dto.password?.trim() || 'nitsuh123';
@@ -685,7 +685,7 @@ export class UsersService {
     } else {
       // GENERATE_PASSWORD
       const randomDigits = Math.floor(1000 + Math.random() * 9000);
-      const generatedPass = `Nitsuh#${randomDigits}`;
+      const generatedPass = `5GChicken#${randomDigits}`;
       const passwordHash = await bcrypt.hash(generatedPass, 10);
 
       await this.prisma.user.update({

@@ -1,7 +1,7 @@
 import { ProductManagementView } from '@/components/ProductManagementView';
 
 export const metadata = {
-  title: 'Menu Products & Recipe Studio | Nitsuh Foods & Cafe',
+  title: 'Menu Products & Recipe Studio | 5G Chicken',
 };
 
 export default function ProductsPage() {

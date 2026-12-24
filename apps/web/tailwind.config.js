@@ -47,7 +47,7 @@ module.exports = {
           300: '#FCA5A5',
           400: '#F87171',
           500: '#EF4444',
-          DEFAULT: '#C11221', // Primary Nitsuh Brand Crimson Red!
+          DEFAULT: '#C11221', // Primary 5G Chicken Brand Crimson Red!
           600: '#C11221',
           700: '#A30F1C',
           800: '#830C16',

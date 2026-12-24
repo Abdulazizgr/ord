@@ -104,7 +104,7 @@ export function AnalyticsView() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `nitsuh_transactions_${timeframe}.csv`);
+    link.setAttribute('download', `5g_chicken_transactions_${timeframe}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

@@ -1,7 +1,7 @@
 import { AnalyticsView } from '@/components/AnalyticsView';
 
 export const metadata = {
-  title: 'Executive Analytics & Profit | Nitsuh Foods & Cafe',
+  title: 'Executive Analytics & Profit | 5G Chicken',
 };
 
 export default function DashboardPage() {

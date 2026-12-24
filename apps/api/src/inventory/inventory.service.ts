@@ -21,12 +21,12 @@ export class InventoryService implements OnModuleInit {
 
   async onModuleInit() {
     // Run production-safe idempotent catalog & bilingual stock sync in background on startup
-    this.syncNitsuhCatalogSafely().catch((err) => {
-      console.error('Nitsuh catalog startup sync warning:', err?.message || err);
+    this.syncFiveGChickenCatalogSafely().catch((err) => {
+      console.error('5G Chicken catalog startup sync warning:', err?.message || err);
     });
   }
 
-  async syncNitsuhCatalogSafely() {
+  async syncFiveGChickenCatalogSafely() {
     const [mainStore, kitchenStore, units] = await Promise.all([
       this.prisma.inventoryLocation.findUnique({ where: { type: LocationType.MAIN_STORE } }),
       this.prisma.inventoryLocation.findUnique({ where: { type: LocationType.KITCHEN_STORE } }),
@@ -387,7 +387,7 @@ export class InventoryService implements OnModuleInit {
       { dish: 'Fasting Tuna Pizza', items: [['Canned Tuna', 1], ['Pizza Flour', 300], ['Tomato Sauce', 1]] },
       { dish: 'Fasting Vegetable Pizza', items: [['Pizza Flour', 300], ['Tomato Sauce', 1], ['Olive Oil', 1]] },
       // Burgers
-      { dish: 'Nitsuh Special Burger', items: [['Premium Minced Beef', 200], ['Sliced Cheese', 50], ['Eggs', 1], ['Brioche Burger Buns', 1], ['Potatoes', 100], ['Mayonnaise', 1], ['Plum Tomatoes', 1], ['Red Onions', 1], ['Lettuce', 1]] },
+      { dish: '5G Chicken Special Burger', items: [['Premium Minced Beef', 200], ['Sliced Cheese', 50], ['Eggs', 1], ['Brioche Burger Buns', 1], ['Potatoes', 100], ['Mayonnaise', 1], ['Plum Tomatoes', 1], ['Red Onions', 1], ['Lettuce', 1]] },
       { dish: 'Texas Style BBQ Burger', items: [['Premium Minced Beef', 200], ['Sliced Cheese', 50], ['Brioche Burger Buns', 1], ['Potatoes', 100], ['BBQ Sauce', 1], ['Mayonnaise', 1]] },
       { dish: 'Spicy Burger', items: [['Premium Minced Beef', 200], ['Sliced Cheese', 50], ['Brioche Burger Buns', 1], ['Potatoes', 100], ['Chili Sauce', 1], ['Mayonnaise', 1]] },
       { dish: 'Junky Burger', items: [['Premium Minced Beef', 300], ['Sliced Cheese', 75], ['Eggs', 2], ['Brioche Burger Buns', 1], ['Potatoes', 100], ['Mayonnaise', 1]] },

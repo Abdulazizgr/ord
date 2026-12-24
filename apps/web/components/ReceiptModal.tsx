@@ -59,11 +59,11 @@ export function ReceiptModal({ isOpen, onClose, order }: ReceiptModalProps) {
           <div className="text-center space-y-1">
             <div className="flex justify-center mb-1">
               <div className="w-12 h-12 rounded-full border border-stone-200 overflow-hidden flex items-center justify-center shadow-xs">
-                <img src="/nitsuh-logo.png" alt="Nitsuh Logo" className="w-full h-full object-cover" />
+                <img src="/5g-chicken-logo.png" alt="5G Chicken Logo" className="w-full h-full object-cover" />
               </div>
             </div>
             <div className="font-black text-sm uppercase tracking-wider text-black">
-              {t('brand_full_title', 'NITSUH FOODS & CAFE')}
+              {t('brand_full_title', '5G CHICKEN')}
             </div>
             <div className="text-[10px] text-gray-700">
               {lang === 'am' ? 'አዲስ አበባ፣ ኢትዮጵያ • ስልክ፡ 0966833177' : 'Addis Ababa, Ethiopia • Inquiries: 0966833177'}
@@ -176,10 +176,10 @@ export function ReceiptModal({ isOpen, onClose, order }: ReceiptModalProps) {
 
           {/* Footer Note */}
           <div className="text-center pt-3 border-t border-dashed border-gray-400 text-[10px] text-gray-600 space-y-1">
-            <p className="font-bold">{t('receipt_thank_you', 'Thank you for dining with Nitsuh Foods!')}</p>
+            <p className="font-bold">{t('receipt_thank_you', 'Thank you for dining with 5G Chicken!')}</p>
             <p>{lang === 'am' ? 'እባክዎ ይህን ደረሰኝ ለይዞታዎ ያስቀምጡ።' : 'Please retain this receipt for your records.'}</p>
             <p className="text-[9px] text-gray-400 font-sans mt-2">
-              System powered by Nitsuh POS &bull; www.nitsuh.et
+              System powered by 5G Chicken POS
             </p>
           </div>
         </div>
