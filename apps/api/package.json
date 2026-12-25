@@ -15,7 +15,9 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:push": "prisma db push --accept-data-loss",
     "prisma:seed": "ts-node prisma/seed.ts",
-    "clean:data": "ts-node prisma/clean-data.ts"
+    "clean:data": "ts-node prisma/clean-data.ts",
+    "demo:add": "ts-node prisma/demo-data.ts add",
+    "demo:remove": "ts-node prisma/demo-data.ts remove"
   },
   "dependencies": {
     "@cafe/shared-types": "workspace:*",
