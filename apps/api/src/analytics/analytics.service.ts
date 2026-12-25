@@ -1,52 +1,32 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
-import { OrderStatus, PaymentStatus } from '@cafe/shared-types';
+import { OrderStatus } from '@cafe/shared-types';
+import { ReportsService, SOLD, costSelect, orderSales, portionCost } from '../finance/reports.service';
+import { dateKey, timeframeRange, toAddis } from '../finance/finance.util';
 
 @Injectable()
 export class AnalyticsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private reports: ReportsService,
+  ) {}
 
   async getExecutiveDashboard(timeframe: 'day' | 'week' | 'month' | 'year' = 'day') {
     const now = new Date();
-    const startDate = new Date(now);
-
-    if (timeframe === 'day') {
-      startDate.setHours(0, 0, 0, 0);
-    } else if (timeframe === 'week') {
-      startDate.setDate(now.getDate() - 6);
-      startDate.setHours(0, 0, 0, 0);
-    } else if (timeframe === 'month') {
-      startDate.setDate(now.getDate() - 29);
-      startDate.setHours(0, 0, 0, 0);
-    } else if (timeframe === 'year') {
-      startDate.setFullYear(now.getFullYear() - 1);
-      startDate.setHours(0, 0, 0, 0);
-    }
+    const range = timeframeRange(timeframe, now);
+    const startDate = range.start;
 
     // 1. Sales & Revenue
     const completedOrders = await this.prisma.order.findMany({
       where: {
+        ...SOLD,
         createdAt: { gte: startDate },
-        OR: [
-          { paymentStatus: PaymentStatus.PAID },
-          { status: OrderStatus.COMPLETED },
-        ],
       },
       include: {
         items: {
           include: {
             menuItem: {
-              include: {
-                category: true,
-                directIngredient: true,
-                recipe: {
-                  include: {
-                    ingredients: {
-                      include: { ingredient: true },
-                    },
-                  },
-                },
-              },
+              select: { name: true, imageUrl: true, category: { select: { name: true } }, ...costSelect },
             },
           },
         },
@@ -58,34 +38,12 @@ export class AnalyticsService {
       orderBy: { createdAt: 'desc' },
     });
 
-    const totalRevenue = completedOrders.reduce(
-      (sum, o) => sum + Number(o.totalAmount || 0),
-      0,
-    );
+    const totalRevenue = completedOrders.reduce((sum, o) => sum + orderSales(o), 0);
 
-    // 2. Exact COGS (Cost of Goods Sold)
+    // 2. Food cost of the dishes sold (analysis only: the goods were an expense when bought)
     let totalCogs = 0;
     for (const order of completedOrders) {
-      for (const item of order.items) {
-        let itemPortionCost = Number(item.costAtSale || 0);
-
-        // Fallback: If snapshot was 0 or not captured, calculate from recipe or direct ingredient
-        if (itemPortionCost <= 0 && item.menuItem) {
-          if (item.menuItem.recipe && item.menuItem.recipe.ingredients?.length) {
-            const recipeSum = item.menuItem.recipe.ingredients.reduce((acc, ri) => {
-              const unitCost = Number(ri.ingredient?.currentCostPerBaseUnit || 0);
-              const qty = Number(ri.quantity || 0);
-              return acc + unitCost * qty;
-            }, 0);
-            const yieldPortions = Number(item.menuItem.recipe.yieldPortions || 1);
-            itemPortionCost = yieldPortions > 0 ? recipeSum / yieldPortions : recipeSum;
-          } else if (item.menuItem.directIngredient) {
-            itemPortionCost = Number(item.menuItem.directIngredient.currentCostPerBaseUnit || 0);
-          }
-        }
-
-        totalCogs += itemPortionCost * (item.quantity || 1);
-      }
+      for (const item of order.items) totalCogs += portionCost(item) * (item.quantity || 1);
     }
 
     // 3. Wastage Cost in Timeframe
@@ -100,23 +58,12 @@ export class AnalyticsService {
       0,
     );
 
-    // 4. Operating Expenses in Timeframe
-    const expenses = await this.prisma.expense.findMany({
-      where: { date: { gte: startDate } },
-    });
-    let totalExpenses = expenses.reduce(
-      (sum, e) => sum + Number(e.amount || 0),
-      0,
-    );
+    // 4. Costs. Day and week follow the daily cash; month and year use every purchase, expense and salary.
+    const totalExpenses = await this.reports.dashboardCosts(timeframe, range);
 
-    if (timeframe === 'day' && totalExpenses > 0) {
-      // Amortize monthly fixed overheads over 30 days for daily view
-      totalExpenses = totalExpenses / 30;
-    }
-
-    // 5. Net Profit Formula: Revenue - COGS - Wastage - Operating Expenses
+    // 5. Net profit
     const grossProfit = totalRevenue - totalCogs;
-    const netProfit = grossProfit - totalWastageCost - totalExpenses;
+    const netProfit = totalRevenue - totalExpenses;
     const netMarginPercent = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
     const grossMarginPercent = totalRevenue > 0 ? (grossProfit / totalRevenue) * 100 : 0;
 
@@ -188,7 +135,7 @@ export class AnalyticsService {
         };
         existing.count += itm.quantity;
         existing.revenue += Number(itm.subtotal || 0);
-        existing.cogs += Number(itm.costAtSale || 0) * itm.quantity;
+        existing.cogs += portionCost(itm) * itm.quantity;
         itemSalesMap.set(id, existing);
       }
     }
@@ -236,201 +183,62 @@ export class AnalyticsService {
       createdAt: o.createdAt,
     }));
 
-    // 13. Dynamic Trend Chart Construction based on timeframe
-    const weeklyTrend: Array<{
-      day: string;
-      label: string;
-      revenue: number;
-      profit: number;
-      cogs: number;
-      coffee: number;
-      food: number;
-      tea: number;
-      total: number;
-      orders: number;
-    }> = [];
+    // 13. Trend chart, in Addis Ababa time
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    let labels: { day: string; label: string }[];
+    let bucketOf: (createdAt: Date) => number;
 
     if (timeframe === 'day') {
-      // 8 time slots across the day (08:00 to 22:00 in 2-hour increments)
-      const hours = [8, 10, 12, 14, 16, 18, 20, 22];
-      for (const h of hours) {
-        const slotLabel = `${h < 10 ? '0' + h : h}:00`;
-        weeklyTrend.push({
-          day: slotLabel,
-          label: slotLabel,
-          revenue: 0,
-          profit: 0,
-          cogs: 0,
-          coffee: 0,
-          food: 0,
-          tea: 0,
-          total: 0,
-          orders: 0,
-        });
-      }
-
-      for (const o of completedOrders) {
-        const oHour = new Date(o.createdAt).getHours();
-        // find closest or matching bucket
-        let bucketIdx = weeklyTrend.findIndex((b) => {
-          const bHour = parseInt(b.label.split(':')[0], 10);
-          return Math.abs(bHour - oHour) < 2;
-        });
-        if (bucketIdx === -1) bucketIdx = weeklyTrend.length - 1;
-
-        const rev = Number(o.totalAmount || 0);
-        let cogsForOrder = 0;
-        for (const item of o.items) {
-          const cost = Number(item.costAtSale || 0) * item.quantity;
-          cogsForOrder += cost;
-          const catName = item.menuItem?.category?.name?.toLowerCase() || '';
-          if (catName.includes('coffee')) {
-            weeklyTrend[bucketIdx].coffee += Number(item.subtotal || 0);
-          } else if (catName.includes('tea')) {
-            weeklyTrend[bucketIdx].tea += Number(item.subtotal || 0);
-          } else {
-            weeklyTrend[bucketIdx].food += Number(item.subtotal || 0);
-          }
-        }
-        weeklyTrend[bucketIdx].revenue += rev;
-        weeklyTrend[bucketIdx].cogs += cogsForOrder;
-        weeklyTrend[bucketIdx].profit += rev - cogsForOrder;
-        weeklyTrend[bucketIdx].total += rev;
-        weeklyTrend[bucketIdx].orders += 1;
-      }
+      // 2-hour slots; earlier and later sales go to the first and last slot
+      labels = [8, 10, 12, 14, 16, 18, 20, 22].map((h) => {
+        const label = `${String(h).padStart(2, '0')}:00`;
+        return { day: label, label };
+      });
+      bucketOf = (d) => Math.min(7, Math.max(0, Math.floor((toAddis(d).getUTCHours() - 8) / 2)));
     } else if (timeframe === 'week') {
-      // Past 7 days
-      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-      for (let i = 6; i >= 0; i--) {
-        const d = new Date(now);
-        d.setDate(now.getDate() - i);
-        const dayName = days[d.getDay()];
-        const label = `${dayName} ${d.getDate()}`;
-        weeklyTrend.push({
-          day: dayName,
-          label: label,
-          revenue: 0,
-          profit: 0,
-          cogs: 0,
-          coffee: 0,
-          food: 0,
-          tea: 0,
-          total: 0,
-          orders: 0,
-        });
-      }
-
-      for (const o of completedOrders) {
-        const oDate = new Date(o.createdAt);
-        const diffDays = Math.floor(
-          (now.getTime() - oDate.getTime()) / (1000 * 60 * 60 * 24),
-        );
-        if (diffDays >= 0 && diffDays < 7) {
-          const bucketIdx = 6 - diffDays;
-          if (weeklyTrend[bucketIdx]) {
-            const rev = Number(o.totalAmount || 0);
-            let cogsForOrder = 0;
-            for (const item of o.items) {
-              const cost = Number(item.costAtSale || 0) * item.quantity;
-              cogsForOrder += cost;
-              const catName = item.menuItem?.category?.name?.toLowerCase() || '';
-              if (catName.includes('coffee')) {
-                weeklyTrend[bucketIdx].coffee += Number(item.subtotal || 0);
-              } else if (catName.includes('tea')) {
-                weeklyTrend[bucketIdx].tea += Number(item.subtotal || 0);
-              } else {
-                weeklyTrend[bucketIdx].food += Number(item.subtotal || 0);
-              }
-            }
-            weeklyTrend[bucketIdx].revenue += rev;
-            weeklyTrend[bucketIdx].cogs += cogsForOrder;
-            weeklyTrend[bucketIdx].profit += rev - cogsForOrder;
-            weeklyTrend[bucketIdx].total += rev;
-            weeklyTrend[bucketIdx].orders += 1;
-          }
-        }
-      }
+      const keys = Array.from({ length: 7 }, (_, i) => dateKey(new Date(startDate.getTime() + i * DAY_MS)));
+      labels = keys.map((key) => {
+        const day = dayNames[new Date(`${key}T00:00:00Z`).getUTCDay()];
+        return { day, label: `${day} ${Number(key.slice(8))}` };
+      });
+      bucketOf = (d) => keys.indexOf(dateKey(d));
     } else if (timeframe === 'month') {
-      // 4 weeks of the month
-      for (let w = 1; w <= 4; w++) {
-        weeklyTrend.push({
-          day: `Wk ${w}`,
-          label: `Week ${w}`,
-          revenue: 0,
-          profit: 0,
-          cogs: 0,
-          coffee: 0,
-          food: 0,
-          tea: 0,
-          total: 0,
-          orders: 0,
-        });
-      }
-      for (const o of completedOrders) {
-        const oDate = new Date(o.createdAt);
-        const diffDays = Math.floor(
-          (now.getTime() - oDate.getTime()) / (1000 * 60 * 60 * 24),
-        );
-        const weekIdx = Math.min(3, Math.max(0, 3 - Math.floor(diffDays / 7)));
-        const rev = Number(o.totalAmount || 0);
-        let cogsForOrder = 0;
-        for (const item of o.items) {
-          const cost = Number(item.costAtSale || 0) * item.quantity;
-          cogsForOrder += cost;
-          const catName = item.menuItem?.category?.name?.toLowerCase() || '';
-          if (catName.includes('coffee')) {
-            weeklyTrend[weekIdx].coffee += Number(item.subtotal || 0);
-          } else if (catName.includes('tea')) {
-            weeklyTrend[weekIdx].tea += Number(item.subtotal || 0);
-          } else {
-            weeklyTrend[weekIdx].food += Number(item.subtotal || 0);
-          }
-        }
-        weeklyTrend[weekIdx].revenue += rev;
-        weeklyTrend[weekIdx].cogs += cogsForOrder;
-        weeklyTrend[weekIdx].profit += rev - cogsForOrder;
-        weeklyTrend[weekIdx].total += rev;
-        weeklyTrend[weekIdx].orders += 1;
-      }
+      labels = [1, 2, 3, 4].map((w) => ({ day: `Wk ${w}`, label: `Week ${w}` }));
+      bucketOf = (d) => Math.min(3, Math.floor((toAddis(d).getUTCDate() - 1) / 7));
     } else {
-      // 12 Months
-      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      for (let m = 0; m < 12; m++) {
-        weeklyTrend.push({
-          day: monthNames[m],
-          label: monthNames[m],
-          revenue: 0,
-          profit: 0,
-          cogs: 0,
-          coffee: 0,
-          food: 0,
-          tea: 0,
-          total: 0,
-          orders: 0,
-        });
+      labels = monthNames.map((m) => ({ day: m, label: m }));
+      bucketOf = (d) => toAddis(d).getUTCMonth();
+    }
+
+    const weeklyTrend = labels.map((l) => ({
+      ...l,
+      revenue: 0,
+      profit: 0, // Sales minus food cost
+      cogs: 0,
+      coffee: 0,
+      food: 0,
+      tea: 0,
+      total: 0,
+      orders: 0,
+    }));
+    for (const o of completedOrders) {
+      const bucket = weeklyTrend[bucketOf(o.createdAt)];
+      if (!bucket) continue;
+      const rev = orderSales(o);
+      let cost = 0;
+      for (const item of o.items) {
+        cost += portionCost(item) * item.quantity;
+        const category = item.menuItem?.category?.name?.toLowerCase() || '';
+        const group = category.includes('coffee') ? 'coffee' : category.includes('tea') ? 'tea' : 'food';
+        bucket[group] += Number(item.subtotal || 0);
       }
-      for (const o of completedOrders) {
-        const m = new Date(o.createdAt).getMonth();
-        const rev = Number(o.totalAmount || 0);
-        let cogsForOrder = 0;
-        for (const item of o.items) {
-          const cost = Number(item.costAtSale || 0) * item.quantity;
-          cogsForOrder += cost;
-          const catName = item.menuItem?.category?.name?.toLowerCase() || '';
-          if (catName.includes('coffee')) {
-            weeklyTrend[m].coffee += Number(item.subtotal || 0);
-          } else if (catName.includes('tea')) {
-            weeklyTrend[m].tea += Number(item.subtotal || 0);
-          } else {
-            weeklyTrend[m].food += Number(item.subtotal || 0);
-          }
-        }
-        weeklyTrend[m].revenue += rev;
-        weeklyTrend[m].cogs += cogsForOrder;
-        weeklyTrend[m].profit += rev - cogsForOrder;
-        weeklyTrend[m].total += rev;
-        weeklyTrend[m].orders += 1;
-      }
+      bucket.revenue += rev;
+      bucket.total += rev;
+      bucket.cogs += cost;
+      bucket.profit += rev - cost;
+      bucket.orders += 1;
     }
 
     // Dynamic Peak calculation
@@ -489,7 +297,7 @@ export class AnalyticsService {
           const wName = (o as any).waiter?.name || 'POS / Direct';
           const cur = waiterMap.get(wName) || { name: wName, orderCount: 0, totalRevenue: 0 };
           cur.orderCount += 1;
-          cur.totalRevenue += Number(o.totalAmount || 0);
+          cur.totalRevenue += orderSales(o);
           waiterMap.set(wName, cur);
         }
         return Array.from(waiterMap.values())

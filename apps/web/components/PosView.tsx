@@ -919,11 +919,11 @@ export function PosView() {
   };
 
   // Settle Bill payment
-  const handleConfirmPayment = async (paymentMethod: string, amount: number, transactionRef?: string) => {
+  const handleConfirmPayment = async (paymentMethod: string, amount: number, transactionRef?: string, tipAmount = 0) => {
     if (orderToSettle) {
       const payRes = await fetchApi(`/orders/${orderToSettle.id}/payment`, {
         method: 'POST',
-        body: JSON.stringify({ amount, paymentMethod, transactionRef }),
+        body: JSON.stringify({ amount, tipAmount, paymentMethod, transactionRef }),
       });
       setLastCompletedOrder(payRes.order);
       setOrderToSettle(null);
@@ -956,7 +956,7 @@ export function PosView() {
 
       const payRes = await fetchApi(`/orders/${res.id}/payment`, {
         method: 'POST',
-        body: JSON.stringify({ amount, paymentMethod, transactionRef }),
+        body: JSON.stringify({ amount, tipAmount, paymentMethod, transactionRef }),
       });
 
       setLastCompletedOrder(payRes.order);
@@ -966,7 +966,7 @@ export function PosView() {
     } else if (lastCompletedOrder) {
       const payRes = await fetchApi(`/orders/${lastCompletedOrder.id}/payment`, {
         method: 'POST',
-        body: JSON.stringify({ amount, paymentMethod }),
+        body: JSON.stringify({ amount, tipAmount, paymentMethod }),
       });
       setLastCompletedOrder(payRes.order);
       loadActiveOrders();

@@ -1,8 +1,12 @@
-import { Controller, Get, Query, ForbiddenException, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { UserRole } from '@cafe/shared-types';
+import { Roles, RolesGuard } from '../auth/roles.guard';
 import { AuthGuard } from '@nestjs/passport';
 import { AnalyticsService } from './analytics.service';
 
-@UseGuards(AuthGuard('jwt'))
+// Profit is for the owner only. The role comes from the login token, not from the request.
+@UseGuards(AuthGuard('jwt'), RolesGuard)
+@Roles(UserRole.OWNER)
 @Controller('analytics')
 export class AnalyticsController {
   constructor(private analyticsService: AnalyticsService) {}
@@ -10,12 +14,7 @@ export class AnalyticsController {
   @Get('dashboard')
   async getDashboard(
     @Query('timeframe') timeframe?: 'day' | 'week' | 'month' | 'year',
-    @Query('role') role?: string,
   ) {
-    const norm = role?.trim().toUpperCase();
-    if (norm && norm !== 'OWNER' && norm !== 'MANAGER' && norm !== 'ADMIN') {
-      throw new ForbiddenException('Executive profit and financial analytics are strictly restricted to the Owner and Management.');
-    }
     return this.analyticsService.getExecutiveDashboard(timeframe);
   }
 }

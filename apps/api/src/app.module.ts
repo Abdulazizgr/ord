@@ -8,6 +8,7 @@ import { MenuModule } from './menu/menu.module';
 import { InventoryModule } from './inventory/inventory.module';
 import { OrdersModule } from './orders/orders.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { FinanceModule } from './finance/finance.module';
 import { NotificationsModule } from './notifications/notifications.module';
 
 @Module({
@@ -18,6 +19,7 @@ import { NotificationsModule } from './notifications/notifications.module';
     InventoryModule,
     OrdersModule,
     AnalyticsModule,
+    FinanceModule,
     NotificationsModule,
   ],
   controllers: [AppController],

@@ -18,6 +18,7 @@ import {
   Users,
   KeyRound,
   Utensils,
+  Wallet,
 } from 'lucide-react';
 import { fetchApi, getSocket } from '@/lib/api';
 import { TablePlanModal } from '@/components/TablePlanModal';
@@ -205,8 +206,9 @@ export function Navbar() {
     }
   `;
 
-  const allNavItems: Array<{ page: 'profit' | 'staff' | 'products' | 'inventory' | 'tables' | 'pos' | 'kds' | 'barista' | 'waiter'; path: string; label: string; icon: any }> = [
+  const allNavItems: Array<{ page: 'profit' | 'finance' | 'staff' | 'products' | 'inventory' | 'tables' | 'pos' | 'kds' | 'barista' | 'waiter'; path: string; label: string; icon: any }> = [
     { page: 'profit', path: '/dashboard', label: t('nav_profit'), icon: BarChart3 },
+    { page: 'finance', path: '/finance', label: t('nav_finance'), icon: Wallet },
     { page: 'staff', path: '/staff', label: t('nav_staff'), icon: Users },
     { page: 'inventory', path: '/inventory', label: t('nav_stock'), icon: Boxes },
     { page: 'products', path: '/products', label: t('nav_menu'), icon: Utensils },

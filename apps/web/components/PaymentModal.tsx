@@ -10,7 +10,7 @@ interface PaymentModalProps {
   isOpen: boolean;
   onClose: () => void;
   orderTotal: number;
-  onConfirmPayment: (paymentMethod: string, amount: number, transactionRef?: string) => Promise<void>;
+  onConfirmPayment: (paymentMethod: string, amount: number, transactionRef?: string, tipAmount?: number) => Promise<void>;
   onShowReceipt: () => void;
 }
 
@@ -40,7 +40,7 @@ export function PaymentModal({
     setProcessing(true);
     setErrorMsg(null);
     try {
-      await onConfirmPayment(paymentMethod, totalPayable, transactionRef.trim() || undefined);
+      await onConfirmPayment(paymentMethod, totalPayable, transactionRef.trim() || undefined, tipNumber);
       playPaymentChime();
       onClose();
       onShowReceipt();

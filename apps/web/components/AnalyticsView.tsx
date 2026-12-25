@@ -66,8 +66,7 @@ export function AnalyticsView() {
   const loadData = () => {
     setLoading(true);
     setError(null);
-    const roleParam = currentUser?.role ? `&role=${currentUser.role}` : '';
-    fetchApi(`/analytics/dashboard?timeframe=${timeframe}${roleParam}`)
+    fetchApi(`/analytics/dashboard?timeframe=${timeframe}`)
       .then((res) => {
         setData(res);
         setLoading(false);
@@ -268,7 +267,7 @@ export function AnalyticsView() {
                 <div className="flex items-center justify-between mb-6">
                   <div>
                     <h3 className="text-sm font-bold text-stone-900">{t('profit_title', 'Revenue & Profit Breakdown')}</h3>
-                    <p className="text-[11px] text-stone-500 font-semibold mt-0.5">Real-time revenue, gross/net profit & ingredient COGS</p>
+                    <p className="text-[11px] text-stone-500 font-semibold mt-0.5">Sales, food cost, and what is left after food cost</p>
                   </div>
                   <div className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl">
                     {chartMeta?.peakBadge || 'No peak recorded'}
@@ -305,7 +304,7 @@ export function AnalyticsView() {
                       <Line
                         type="monotone"
                         dataKey="profit"
-                        name="Net Profit"
+                        name="Sales − food cost"
                         stroke="#2563EB"
                         strokeWidth={2.5}
                         dot={{ r: 3 }}
@@ -313,7 +312,7 @@ export function AnalyticsView() {
                       <Line
                         type="monotone"
                         dataKey="cogs"
-                        name="Production COGS"
+                        name="Food cost"
                         stroke="#E11D48"
                         strokeWidth={2.5}
                         dot={{ r: 3 }}
@@ -382,20 +381,20 @@ export function AnalyticsView() {
                   </div>
                 </div>
                 <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Rev - COGS
+                  Sales − food cost
                 </span>
               </div>
 
               <div className="bg-white border border-stone-200/90 rounded-3xl p-4 sm:p-5 shadow-xs flex items-center justify-between">
                 <div>
-                  <div className="text-[11px] font-bold text-stone-500 uppercase tracking-wider">Wastage &amp; Expenses</div>
+                  <div className="text-[11px] font-bold text-stone-500 uppercase tracking-wider">Expenses</div>
                   <div className="text-lg font-black text-rose-600 mt-0.5 tabular-nums">
-                    {Math.max(0, ((kpis.totalRevenue ?? 0) - (kpis.cogs ?? 0)) - (kpis.netProfit ?? 0)).toFixed(2)}{' '}
+                    {(kpis.expenses ?? 0).toFixed(2)}{' '}
                     <span className="text-xs font-bold text-stone-500">ETB</span>
                   </div>
                 </div>
                 <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-                  Deductions
+                  {timeframe === 'day' || timeframe === 'week' ? 'From daily cash' : 'All, with credit'}
                 </span>
               </div>
 

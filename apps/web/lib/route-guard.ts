@@ -33,6 +33,12 @@ export const STATION_ROUTES: RouteConfig[] = [
     icon: 'BarChart3',
   },
   {
+    path: '/finance',
+    label: 'Finance',
+    allowedRoles: ['OWNER', 'MANAGER'],
+    icon: 'Wallet',
+  },
+  {
     path: '/pos',
     label: 'POS Cashier',
     allowedRoles: ['CASHIER', 'OWNER', 'MANAGER'],
@@ -113,6 +119,9 @@ export function isRouteAllowed(path: string, role?: UserRole | null): boolean {
   // Dynamic role permission check configured by Owner in Staff Management
   if (path === '/dashboard' || path.startsWith('/dashboard/') || path === '/profit' || path.startsWith('/profit/')) {
     return canRoleAccessPage(role, 'profit');
+  }
+  if (path === '/finance' || path.startsWith('/finance/')) {
+    return canRoleAccessPage(role, 'finance');
   }
   if (path === '/staff' || path.startsWith('/staff/')) {
     return canRoleAccessPage(role, 'staff');

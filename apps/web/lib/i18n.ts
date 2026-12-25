@@ -1,11 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { financeAm, financeEn } from '@/lib/i18n-finance';
 
 export type Language = 'en' | 'am';
 
 export const translations: Record<Language, Record<string, string>> = {
   en: {
+    ...financeEn,
     // Nav items
     nav_profit: 'Profit',
     nav_staff: 'Staff',
@@ -210,27 +212,7 @@ export const translations: Record<Language, Record<string, string>> = {
     stock_create_button: 'Create Stock Item',
 
     // Purchase Order Modal
-    po_destination: 'Deliver To',
-    po_title: 'Record Supplier Delivery',
-    po_supplier: 'Supplier',
-    po_vendor_invoice: 'Vendor Invoice # (Optional)',
-    po_price_locked_note: 'Unit price locked to catalog cost (Owner/Manager can change)',
-    po_delivered_items: 'Delivered Stock Items',
-    po_select_ingredient: '+ Select ingredient from database...',
-    po_no_items: 'No items added yet. Select an ingredient above to restock.',
-    po_new_cost: 'New Cost:',
-    po_unit_price: 'Unit Price:',
     po_qty: 'Qty:',
-    po_total: 'Total:',
-    po_total_val: 'Total Purchase Value:',
-    po_payment_terms: 'Payment Terms & Credit Status',
-    po_paid_in_full: 'Paid in Full',
-    po_on_credit: 'On Credit (AP)',
-    po_partial: 'Partial Deposit',
-    po_amount_paid: 'Amount Paid (ETB)',
-    po_due_date: 'Due Date / Terms',
-    po_commit: 'Commit Purchase',
-    po_committing: 'Committing...',
 
     // Recipe Editor Modal
     recipe_studio_title: 'Recipe Studio',
@@ -476,8 +458,8 @@ export const translations: Record<Language, Record<string, string>> = {
     profit_analytics: 'Financial Analytics',
     profit_studio: 'Products Studio',
     profit_total_revenue: 'Total Revenue',
-    profit_net_profit: 'Estimated Net Profit',
-    profit_cogs: 'Production COGS',
+    profit_net_profit: 'Net Profit',
+    profit_cogs: 'Food Cost (analysis)',
     profit_total_orders: 'Total Orders',
     profit_available_tables: 'Available Tables',
     profit_export_csv: 'Export CSV',
@@ -556,7 +538,7 @@ export const translations: Record<Language, Record<string, string>> = {
     staff_update_pin: 'Update PIN',
     staff_mgr_pw_opt: 'Management Password (Optional)',
     staff_role_label: 'Role',
-    inv_add_stock_title: 'Add Stock Amount',
+    inv_add_stock_title: 'Correct Stock Count (Add)',
     inv_main_store_bulk: 'Main Store (Bulk)',
     inv_kitchen_store_floor: 'Kitchen Store (Production floor)',
     inv_qty_to_add: 'Quantity to Add',
@@ -596,6 +578,7 @@ export const translations: Record<Language, Record<string, string>> = {
     sup_updated_toast: 'Supplier updated.',
   },
   am: {
+    ...financeAm,
     // Nav items
     nav_profit: 'ትርፍ',
     nav_staff: 'ሰራተኞች',
@@ -800,27 +783,7 @@ export const translations: Record<Language, Record<string, string>> = {
     stock_create_button: 'እቃ መዝግብ',
 
     // Purchase Order Modal
-    po_destination: 'የሚገባበት ቦታ',
-    po_title: 'ከአቅራቢ የተረከብነው እቃ',
-    po_supplier: 'አቅራቢ',
-    po_vendor_invoice: 'የአቅራቢ ደረሰኝ ቁጥር (አማራጭ)',
-    po_price_locked_note: 'ዋጋው በካታሎግ ዋጋ ተቆልፏል (ባለቤት/ስራ አስኪያጅ ብቻ ይቀይራል)',
-    po_delivered_items: 'የተረከቧቸው ዕቃዎች',
-    po_select_ingredient: '+ ከዕቃ ዝርዝር ይምረጡ...',
-    po_no_items: 'ምንም ዕቃ አልተመረጠም። ከላይ ዕቃ ይምረጡ።',
-    po_new_cost: 'አዲስ ዋጋ:',
-    po_unit_price: 'የአንዱ ዋጋ:',
     po_qty: 'ብዛት:',
-    po_total: 'ጠቅላላ:',
-    po_total_val: 'ጠቅላላ የግዢ ዋጋ:',
-    po_payment_terms: 'የክፍያ ሁኔታ እና ብድር',
-    po_paid_in_full: 'ሙሉ በሙሉ የተከፈለ',
-    po_on_credit: 'በብድር (AP)',
-    po_partial: 'ከፊል የተከፈለ',
-    po_amount_paid: 'የተከፈለ መጠን (ብር)',
-    po_due_date: 'የመክፈያ ቀን / ገደብ',
-    po_commit: 'ግዢውን መዝግብ',
-    po_committing: 'በመመዝገብ ላይ...',
 
     // Recipe Editor Modal
     recipe_studio_title: 'የምግብ አዘገጃጀት ስቱዲዮ',
@@ -1146,7 +1109,7 @@ export const translations: Record<Language, Record<string, string>> = {
     staff_update_pin: 'ፒን አስተካክል',
     staff_mgr_pw_opt: 'የስራ አስኪያጅ ፓስወርድ (አማራጭ)',
     staff_role_label: 'የስራ ድርሻ',
-    inv_add_stock_title: 'እቃ ጨምር',
+    inv_add_stock_title: 'የክምችት ቆጠራ አስተካክል (ጨምር)',
     inv_main_store_bulk: 'ዋና መጋዘን',
     inv_kitchen_store_floor: 'የወጥ ቤት መጋዘን',
     inv_qty_to_add: 'የሚጨመር ብዛት',

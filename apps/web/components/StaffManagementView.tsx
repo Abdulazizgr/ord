@@ -29,7 +29,6 @@ import {
   MonitorCheck,
   Boxes,
   LayoutGrid,
-  BarChart3,
   Utensils,
   X,
   Trash2,
@@ -104,7 +103,6 @@ const BUILTIN_ROLE_ICONS: Record<string, any> = {
 };
 
 const AVAILABLE_PAGES: Array<{ id: AppPage; label: string; icon: any }> = [
-  { id: 'profit', label: 'Profit & Analytics', icon: BarChart3 },
   { id: 'staff', label: 'Staff Management', icon: Users },
   { id: 'products', label: 'Menu Studio', icon: Utensils },
   { id: 'inventory', label: 'Stock & Inventory', icon: Boxes },
@@ -1441,7 +1439,7 @@ export function StaffManagementView() {
                     <div className="text-[11px] font-black uppercase tracking-wider text-stone-500 mb-2 flex items-center justify-between">
                       <span>Accessible Station Pages</span>
                       <span className="text-[10px] font-bold text-stone-400">
-                        {isOwnerRole ? 'All 8 Pages' : `${activePages.length} of ${AVAILABLE_PAGES.length} Enabled`}
+                        {isOwnerRole ? 'All Pages' : `${AVAILABLE_PAGES.filter((p) => activePages.includes(p.id)).length} of ${AVAILABLE_PAGES.length} Enabled`}
                       </span>
                     </div>
 

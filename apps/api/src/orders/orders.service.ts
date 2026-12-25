@@ -1,3 +1,4 @@
+import { timeframeRange } from '../finance/finance.util';
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { EventsGateway } from '../events/events.gateway';
@@ -1798,7 +1799,8 @@ export class OrdersService {
 
   // 5. Process Payment (Split payment, Cash, Card, Mobile Pay)
   async recordPayment(orderId: string, data: {
-    amount: number;
+    amount: number; // Includes tipAmount
+    tipAmount?: number;
     paymentMethod: PaymentMethod;
     transactionRef?: string;
   }) {
@@ -1829,16 +1831,20 @@ export class OrdersService {
     });
     if (!order) throw new NotFoundException('Order not found');
 
+    // A tip added on the payment screen belongs to the staff and does not pay the bill
+    const tipAmount = Math.min(Math.max(0, Number(data.tipAmount) || 0), data.amount);
+
     const payment = await this.prisma.payment.create({
       data: {
         orderId,
         amount: data.amount,
+        tipAmount,
         paymentMethod: data.paymentMethod,
         transactionRef: data.transactionRef,
       },
     });
 
-    const totalPaid = order.payments.reduce((sum, p) => sum + Number(p.amount), 0) + data.amount;
+    const totalPaid = order.payments.reduce((sum, p) => sum + Number(p.amount) - Number(p.tipAmount), 0) + data.amount - tipAmount;
     const isFullyPaid = totalPaid >= Number(order.totalAmount);
 
     if (isFullyPaid) {
@@ -2608,27 +2614,9 @@ export class OrdersService {
 
   // 9. Get beU Delivery Orders for Owner visibility (filtered by timeframe matching dashboard)
   async getBeuOrders(timeframe?: 'day' | 'week' | 'month' | 'year') {
-    let startDate: Date | undefined;
-    if (timeframe) {
-      const now = new Date();
-      startDate = new Date(now);
-      if (timeframe === 'day') {
-        startDate.setHours(0, 0, 0, 0);
-      } else if (timeframe === 'week') {
-        startDate.setDate(now.getDate() - 6);
-        startDate.setHours(0, 0, 0, 0);
-      } else if (timeframe === 'month') {
-        startDate.setDate(now.getDate() - 29);
-        startDate.setHours(0, 0, 0, 0);
-      } else if (timeframe === 'year') {
-        startDate.setFullYear(now.getFullYear() - 1);
-        startDate.setHours(0, 0, 0, 0);
-      }
-    }
-
     return this.prisma.order.findMany({
       where: {
-        ...(startDate ? { createdAt: { gte: startDate } } : {}),
+        ...(timeframe ? { createdAt: { gte: timeframeRange(timeframe).start } } : {}),
         OR: [
           { orderType: OrderType.DELIVERY },
           { orderNumber: { startsWith: 'BEU-' } },

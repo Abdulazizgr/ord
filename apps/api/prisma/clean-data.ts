@@ -22,7 +22,21 @@ async function cleanData() {
   const deletedTransfers = await prisma.stockTransfer.deleteMany({});
   console.log(`Deleted ${deletedTransfers.count} stock transfers`);
 
-  // 3. Delete Purchase Orders
+  // 3. Delete Purchase Orders and every payment that points to them
+  const deletedMoneyOut = await prisma.moneyOut.deleteMany({});
+  console.log(`Deleted ${deletedMoneyOut.count} outgoing payments`);
+
+  const deletedAdvances = await prisma.salaryAdvance.deleteMany({});
+  const deletedPayrolls = await prisma.payrollRun.deleteMany({});
+  console.log(`Deleted ${deletedPayrolls.count} payrolls and ${deletedAdvances.count} salary advances`);
+
+  const deletedSupplierPayments = await prisma.supplierPayment.deleteMany({});
+  console.log(`Deleted ${deletedSupplierPayments.count} supplier payments`);
+
+  const deletedCashDays = await prisma.cashDay.deleteMany({});
+  await prisma.stockValueSnapshot.deleteMany({});
+  console.log(`Deleted ${deletedCashDays.count} daily cash records`);
+
   const deletedPoItems = await prisma.purchaseOrderItem.deleteMany({});
   console.log(`Deleted ${deletedPoItems.count} purchase order items`);
 

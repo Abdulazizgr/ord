@@ -385,13 +385,14 @@ export class UsersService {
     }
 
     // Check if user has associated history (orders, shifts, transactions)
-    const [orderCount, shiftCount, txCount] = await Promise.all([
+    const [orderCount, shiftCount, txCount, expenseCount] = await Promise.all([
       this.prisma.order.count({ where: { OR: [{ waiterId: id }, { cashierId: id }] } }),
       this.prisma.cashierShift.count({ where: { cashierId: id } }),
       this.prisma.inventoryTransaction.count({ where: { userId: id } }),
+      this.prisma.expense.count({ where: { recordedById: id } }),
     ]);
 
-    if (orderCount > 0 || shiftCount > 0 || txCount > 0) {
+    if (orderCount > 0 || shiftCount > 0 || txCount > 0 || expenseCount > 0) {
       // Soft-archive to preserve foreign key references and financial history
       await this.prisma.user.update({
         where: { id },

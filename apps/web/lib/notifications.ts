@@ -11,7 +11,8 @@ export type NotificationType =
   | 'BEU_ORDER'
   | 'CHEF_STOCK_REQUEST'
   | 'WASTAGE_REQUEST'
-  | 'COOKING_WASTE';
+  | 'COOKING_WASTE'
+  | 'MONEY_OUT';
 
 export interface NotificationItem {
   id: string;

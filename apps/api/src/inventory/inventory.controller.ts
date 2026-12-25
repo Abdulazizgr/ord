@@ -250,44 +250,6 @@ export class InventoryController {
     return this.inventoryService.getLedger(lim, pg, type, search, date);
   }
 
-  @Get('suppliers')
-  async getSuppliers() {
-    return this.inventoryService.getSuppliers();
-  }
-
-  @Post('suppliers')
-  async createSupplier(@Body() body: { name: string; contactPerson?: string; phone?: string; email?: string; address?: string }) {
-    return this.inventoryService.createSupplier(body);
-  }
-
-  @Patch('suppliers/:id')
-  async updateSupplier(
-    @Param('id') id: string,
-    @Body() body: { name?: string; contactPerson?: string; phone?: string; email?: string; address?: string },
-  ) {
-    return this.inventoryService.updateSupplier(id, body);
-  }
-
-  @Delete('suppliers/:id')
-  async deleteSupplier(@Param('id') id: string) {
-    return this.inventoryService.deleteSupplier(id);
-  }
-
-  @Post('purchases')
-  async recordPurchaseReceipt(
-    @Body()
-    body: {
-      supplierId: string;
-      invoiceNumber?: string;
-      createdById: string;
-      notes?: string;
-      destinationLocationType?: 'MAIN_STORE' | 'KITCHEN_STORE';
-      items: { ingredientId: string; quantity: number; totalCost: number; unitId: string }[];
-    },
-  ) {
-    return this.inventoryService.recordPurchaseReceipt(body);
-  }
-
   @Post('recipes')
   async updateRecipe(
     @Body()

@@ -252,7 +252,7 @@ export class OrdersController {
   @Post(':id/payment')
   async recordPayment(
     @Param('id') id: string,
-    @Body() body: { amount: number; paymentMethod: PaymentMethod; transactionRef?: string },
+    @Body() body: { amount: number; tipAmount?: number; paymentMethod: PaymentMethod; transactionRef?: string },
   ) {
     return this.ordersService.recordPayment(id, body);
   }

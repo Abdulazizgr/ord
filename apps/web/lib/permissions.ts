@@ -19,7 +19,8 @@ export type AppPage =
   | 'pos'
   | 'kds'
   | 'barista'
-  | 'waiter';
+  | 'waiter'
+  | 'finance';
 
 export type AppCapability =
   | 'cancel_orders'
@@ -45,7 +46,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, RoleConfig> = {
   MANAGER: {
     label: 'Manager (Main Storekeeper)',
     description: 'Operations manager & Main Storekeeper. Floor supervision, bulk warehouse stock, purchasing, and transfer dispatching',
-    pages: ['profit', 'staff', 'products', 'inventory', 'tables', 'pos', 'kds', 'barista', 'waiter'],
+    pages: ['staff', 'products', 'inventory', 'tables', 'pos', 'kds', 'barista', 'waiter'],
     capabilities: ['cancel_orders', 'apply_discounts', 'adjust_stock', 'reset_pins'],
   },
   HEAD_CHEF: {
@@ -69,7 +70,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, RoleConfig> = {
   MAIN_STOREKEEPER: {
     label: 'Manager (Main Storekeeper)',
     description: 'Main Storekeeper duties (managed by Operations Manager)',
-    pages: ['inventory', 'products', 'profit'],
+    pages: ['inventory', 'products'],
     capabilities: ['adjust_stock'],
   },
   KITCHEN_STOREKEEPER: {
@@ -152,6 +153,9 @@ export function canRoleAccessPage(role: string | undefined, page: AppPage): bool
   if (!role) return false;
   const normRole = role.toUpperCase();
   if (normRole === 'OWNER') return true;
+  // Money pages are fixed, matching the rules on the server, and cannot be changed in Staff
+  if (page === 'profit') return false;
+  if (page === 'finance') return normRole === 'MANAGER';
   const perms = getRolePermissions();
   const config = perms[normRole];
   if (!config) return false;
