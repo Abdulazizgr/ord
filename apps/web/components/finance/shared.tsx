@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AlertCircle, Loader2, X } from 'lucide-react';
+import { AlertCircle, ChevronDown, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { fetchApi } from '@/lib/api';
 import { useTranslation } from '@/lib/i18n';
@@ -91,6 +91,71 @@ export function Field({ label, hint, children }: { label: string; hint?: React.R
       {children}
       {hint && <span className="mt-1 block text-xs font-medium text-stone-500">{hint}</span>}
     </label>
+  );
+}
+
+/** A normal select with the same look on every browser. */
+export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className={cn('relative block min-w-0', className)}>
+      <select {...props} className={cn(inputClass, 'cursor-pointer appearance-none truncate pr-9')} />
+      <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-stone-500" />
+    </span>
+  );
+}
+
+/** Tabs inside a page. The selected one is white, so it does not compete with the main menu. */
+export function Tabs<T extends string>({
+  tabs,
+  value,
+  onChange,
+}: {
+  tabs: { value: NoInfer<T>; label: string; icon?: React.ElementType; count?: number; alert?: boolean }[];
+  value: T;
+  onChange: (v: NoInfer<T>) => void;
+}) {
+  return (
+    <div role="tablist" className="flex w-full gap-1 rounded-2xl bg-stone-200/70 p-1 sm:w-fit">
+      {tabs.map(({ value: v, label, icon: Icon, count, alert }) => (
+        <button
+          key={v}
+          type="button"
+          role="tab"
+          aria-selected={value === v}
+          onClick={() => onChange(v)}
+          className={cn(
+            'flex min-h-[40px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:flex-none sm:px-4 sm:text-sm',
+            value === v ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-600 hover:text-stone-900',
+          )}
+        >
+          {Icon && <Icon className={cn('hidden h-4 w-4 shrink-0 sm:block', value === v && 'text-emerald-600')} />}
+          <span className="truncate">{label}</span>
+          {!!count && (
+            <span className={cn('flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-black leading-none tabular-nums', alert ? 'bg-rose-600 text-white' : 'bg-stone-300/70 text-stone-700')}>{count}</span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const STAT_TONES = {
+  gray: 'bg-stone-100 text-stone-600',
+  green: 'bg-emerald-50 text-emerald-700',
+  red: 'bg-rose-50 text-rose-700',
+  amber: 'bg-amber-50 text-amber-700',
+};
+export function StatCard({ icon: Icon, label, tone = 'gray', className, children }: { icon: React.ElementType; label: string; tone?: keyof typeof STAT_TONES; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={cn('flex min-w-0 items-center gap-3 rounded-2xl border border-stone-200/90 bg-white p-3.5 shadow-xs sm:p-4', className)}>
+      <span className={cn('hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:flex', STAT_TONES[tone])}>
+        <Icon className="h-5 w-5" />
+      </span>
+      <div className="min-w-0">
+        <div className="truncate text-xs font-semibold text-stone-500">{label}</div>
+        <div className={cn('truncate text-lg font-black tabular-nums sm:text-xl', tone === 'red' && 'text-rose-700')}>{children}</div>
+      </div>
+    </div>
   );
 }
 
@@ -249,11 +314,11 @@ export function FormModal({
               {error}
             </div>
           )}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
+          <div className="flex gap-2 sm:justify-end">
+            <Button type="button" size="lg" variant="secondary" className="flex-1 !text-sm sm:flex-none" onClick={onClose} disabled={saving}>
               {danger ? t('fin_keep') : t('common_cancel')}
             </Button>
-            <Button type="submit" variant={danger ? 'destructive' : 'primary'} disabled={saving || disabled}>
+            <Button type="submit" size="lg" className="flex-1 !text-sm sm:flex-none" variant={danger ? 'destructive' : 'primary'} disabled={saving || disabled}>
               {saving ? t('fin_saving') : submitLabel ?? t('fin_save')}
             </Button>
           </div>

@@ -54,6 +54,11 @@ export class FinanceController {
     return this.suppliers.cancelPayment(id, body.reason, req.user);
   }
 
+  @Get('purchases')
+  purchaseHistory(@Query('month') month?: string) {
+    return this.suppliers.purchaseHistory(month);
+  }
+
   @Get('items')
   purchasableItems() {
     return this.suppliers.purchasableItems();

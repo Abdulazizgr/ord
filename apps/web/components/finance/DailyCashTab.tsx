@@ -102,7 +102,7 @@ export function DailyCashTab() {
                       <>
                         {t('fin_opening')}{' '}
                         {canChange && day.openingEntered && (
-                          <button onClick={() => setDialog('opening')} className="cursor-pointer text-xs font-bold text-emerald-700 underline">
+                          <button onClick={() => setDialog('opening')} className="ml-1 inline-flex h-7 cursor-pointer items-center rounded-lg border border-stone-200 bg-stone-100 px-2.5 text-xs font-bold text-stone-800 transition hover:bg-stone-200">
                             {t('fin_change')}
                           </button>
                         )}

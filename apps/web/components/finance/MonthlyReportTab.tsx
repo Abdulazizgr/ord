@@ -121,7 +121,7 @@ export function MonthlyReportTab() {
                   </table>
                 )}
                 {!allDishes && r.analysis.dishes.length > 10 && (
-                  <button onClick={() => setAllDishes(true)} className="mt-3 cursor-pointer text-xs font-bold text-emerald-700 underline">
+                  <button onClick={() => setAllDishes(true)} className="mt-3 h-9 w-full cursor-pointer rounded-xl border border-stone-200 bg-stone-100 text-xs font-bold text-stone-800 transition hover:bg-stone-200">
                     {t('fin_show_all')} ({r.analysis.dishes.length})
                   </button>
                 )}

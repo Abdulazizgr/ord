@@ -17,6 +17,7 @@ import {
   Panel,
   Pill,
   ReasonModal,
+  Select,
   defaultFunding,
   fmt,
   fmtDate,
@@ -151,7 +152,7 @@ export function PayrollTab() {
                               <Pill tone="green">
                                 {t('fin_paid_full')} {fmtDate(i.paidAt)}
                               </Pill>
-                              <button onClick={() => setDialog({ type: 'undo', item: i })} className="cursor-pointer text-xs font-bold text-rose-700 underline">
+                              <button onClick={() => setDialog({ type: 'undo', item: i })} className="h-7 cursor-pointer rounded-lg border border-rose-200 bg-white px-2.5 text-xs font-bold text-rose-700 transition hover:bg-rose-50">
                                 {t('fin_undo')}
                               </button>
                             </span>
@@ -199,7 +200,7 @@ export function PayrollTab() {
                     .map((a: any) => (
                       <div key={a.id} className="mt-2 flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
                         {t('fin_advance')} {fmt(a.amount)} · {fmtDate(a.date)} {a.notes && `· ${a.notes}`}
-                        <button onClick={() => setDialog({ type: 'cancelAdvance', id: a.id })} className="ml-auto cursor-pointer text-rose-700 underline">
+                        <button onClick={() => setDialog({ type: 'cancelAdvance', id: a.id })} className="ml-auto h-7 cursor-pointer rounded-lg border border-rose-200 bg-white px-2.5 text-xs font-bold text-rose-700 transition hover:bg-rose-50">
                           {t('fin_cancel_entry')}
                         </button>
                       </div>
@@ -276,8 +277,7 @@ function EmployeeModal({ employee, logins, onClose, onSaved }: { employee?: any;
       }}
     >
       <Field label={`${t('fin_login')} (${t('fin_optional')})`}>
-        <select
-          className={inputClass}
+        <Select
           value={form.userId}
           onChange={(e) => {
             const login = logins.find((l) => l.id === e.target.value);
@@ -291,7 +291,7 @@ function EmployeeModal({ employee, logins, onClose, onSaved }: { employee?: any;
               {l.name}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <Field label={t('fin_name')}>
         <input className={inputClass} value={form.name} onChange={(e) => set({ name: e.target.value })} />

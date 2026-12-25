@@ -18,6 +18,7 @@ import {
   Panel,
   Pill,
   ReasonModal,
+  Select,
   defaultFunding,
   fmt,
   fmtDate,
@@ -200,8 +201,7 @@ function ExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
       }}
     >
       <Field label={t('fin_category')}>
-        <select
-          className={inputClass}
+        <Select
           value={category}
           onChange={(e) => {
             setCategory(e.target.value);
@@ -213,7 +213,7 @@ function ExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
               {t(`fin_cat_${c}`)}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <Field label={category === 'OTHER' ? t('fin_what_for') : `${t('fin_details')} (${t('fin_optional')})`}>
         <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />

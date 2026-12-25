@@ -9,9 +9,11 @@ import {
   TX_OPTIONS,
   Tx,
   assertDateKey,
+  assertMonthKey,
   dateKey,
   isOwner,
   money,
+  monthRange,
   num,
   parseFunding,
   requireReason,
@@ -55,6 +57,31 @@ interface PaymentForBalance {
   amount: Prisma.Decimal;
   purchaseOrderId: string | null;
   cancelledAt: Date | null;
+}
+
+interface UnitLike {
+  type: string;
+  symbol: string;
+  baseMultiplier: Prisma.Decimal;
+}
+
+/** Quantity and price in the unit people talk about: 10 kg at 650 per kg, not 10,000 g at 0.65. */
+function readableLine(
+  line: { quantity: Prisma.Decimal; totalCost: Prisma.Decimal; ingredient: { baseUnit: UnitLike } },
+  units: UnitLike[],
+) {
+  const base = line.ingredient.baseUnit;
+  const factorOf = (u: UnitLike) => num(u.baseMultiplier) / (num(base.baseMultiplier) || 1) || 1;
+  const large = units.filter((u) => u.type === base.type).reduce((a, u) => (factorOf(u) > factorOf(a) ? u : a), base);
+  const quantity = num(line.quantity);
+  const shown = quantity >= factorOf(large) ? large : base;
+  return {
+    quantity: Number((quantity / factorOf(shown)).toFixed(3)),
+    unit: shown.symbol,
+    unitPrice: quantity > 0 ? round2((num(line.totalCost) / quantity) * factorOf(large)) : 0,
+    priceUnit: large.symbol,
+    totalCost: num(line.totalCost),
+  };
 }
 
 const oldestFirst = (a: { receivedAt: Date; id: string }, b: { receivedAt: Date; id: string }) =>
@@ -130,13 +157,14 @@ export class SuppliersService {
   }
 
   async profile(id: string, user: Actor) {
+    const units = await this.prisma.unit.findMany();
     const supplier = await this.prisma.supplier.findUnique({
       where: { id },
       include: {
         purchases: {
           include: {
             location: { select: { type: true } },
-            items: { include: { ingredient: { include: { baseUnit: true } }, unit: true } },
+            items: { include: { ingredient: { include: { baseUnit: true } } } },
           },
         },
         payments: { include: { moneyOut: true } },
@@ -165,16 +193,7 @@ export class SuppliersService {
           recordedByName: p.createdByName,
           cancelledAt: p.cancelledAt,
           cancelReason: p.cancelReason,
-          items: p.items.map((i) => {
-            const factor = num(i.unit.baseMultiplier) / (num(i.ingredient.baseUnit.baseMultiplier) || 1) || 1;
-            return {
-              id: i.id,
-              name: i.ingredient.name,
-              quantity: Number((num(i.quantity) / factor).toFixed(4)),
-              unit: i.unit.symbol,
-              totalCost: num(i.totalCost),
-            };
-          }),
+          items: p.items.map((i) => ({ id: i.id, name: i.ingredient.name, ...readableLine(i, units) })),
         })),
       payments: payments
         .sort((a, b) => b.date.getTime() - a.date.getTime())
@@ -490,6 +509,31 @@ export class SuppliersService {
   }
 
   /** Items that can be bought, with the units each can be entered in. */
+  /** Every product bought, newest first: what, how much, at which price and from whom. */
+  async purchaseHistory(monthInput?: string) {
+    const range = monthInput ? monthRange(assertMonthKey(monthInput)) : null;
+    const [lines, units] = await Promise.all([
+      this.prisma.purchaseOrderItem.findMany({
+        where: { purchaseOrder: { cancelledAt: null, ...(range ? { receivedAt: { gte: range.start, lt: range.end } } : {}) } },
+        include: {
+          ingredient: { include: { baseUnit: true } },
+          purchaseOrder: { select: { receivedAt: true, supplier: { select: { id: true, name: true } }, location: { select: { type: true } } } },
+        },
+        orderBy: [{ purchaseOrder: { receivedAt: 'desc' } }, { purchaseOrderId: 'asc' }, { id: 'asc' }],
+        take: 3000,
+      }),
+      this.prisma.unit.findMany(),
+    ]);
+    return lines.map((l) => ({
+      id: l.id,
+      date: l.purchaseOrder.receivedAt,
+      item: l.ingredient.name,
+      supplier: l.purchaseOrder.supplier, // Null = market purchase
+      store: l.purchaseOrder.location.type,
+      ...readableLine(l, units),
+    }));
+  }
+
   async purchasableItems() {
     const [ingredients, units] = await Promise.all([
       this.prisma.ingredient.findMany({ where: { isActive: true }, include: { baseUnit: true }, orderBy: { name: 'asc' } }),

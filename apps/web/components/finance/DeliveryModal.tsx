@@ -12,6 +12,7 @@ import {
   Loaded,
   Money,
   MoneyInput,
+  Select,
   defaultFunding,
   fmt,
   inputClass,
@@ -126,7 +127,7 @@ export function DeliveryModal({
     <FormModal wide title={t('fin_receive')} disabled={!ready} onClose={onClose} onSubmit={submit}>
       <Loaded load={{ data: items.data && suppliers.data, error: items.error || suppliers.error, reload: () => { items.reload(); suppliers.reload(); } }}>
         <Field label={t('fin_supplier')}>
-          <select className={inputClass} value={supplier} onChange={(e) => setSupplier(e.target.value)}>
+          <Select value={supplier} onChange={(e) => setSupplier(e.target.value)}>
             <option value="" disabled>
               {t('fin_choose_supplier')}
             </option>
@@ -137,7 +138,7 @@ export function DeliveryModal({
             ))}
             <option value={NEW}>+ {t('fin_new_supplier')}</option>
             <option value={MARKET}>{t('fin_no_supplier')}</option>
-          </select>
+          </Select>
         </Field>
         {supplier === NEW && (
           <div className="grid grid-cols-2 gap-3">
@@ -175,10 +176,10 @@ export function DeliveryModal({
             return (
               <div key={l.key} className="rounded-2xl border border-stone-200 bg-stone-50 p-3">
                 <div className="mb-3 flex items-center gap-2">
-                  <select
+                  <Select
                     aria-label={`${t('fin_item')} ${index + 1}`}
                     autoFocus={index > 0 && !l.item}
-                    className={`${inputClass} min-w-0 flex-1`}
+                    className="flex-1"
                     value={l.item?.id ?? ''}
                     onChange={(e) => chooseItem(l.key, e.target.value)}
                   >
@@ -190,7 +191,7 @@ export function DeliveryModal({
                         {i.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   {lines.length > 1 && (
                     <button
                       type="button"

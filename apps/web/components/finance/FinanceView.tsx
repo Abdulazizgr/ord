@@ -29,7 +29,7 @@ export function FinanceView() {
 
   // The tab is kept in the address, so a refresh or a link opens the same one
   useEffect(() => {
-    const read = () => setActive(window.location.hash.slice(1) || 'cash');
+    const read = () => setActive(window.location.hash.slice(1).split('/')[0] || 'cash');
     read();
     window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
