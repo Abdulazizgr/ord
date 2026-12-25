@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { UserRole } from '@cafe/shared-types';
 import { Roles, RolesGuard } from '../auth/roles.guard';
@@ -77,6 +77,23 @@ export class FinanceController {
   @Get('expenses')
   listExpenses(@Req() req: any, @Query('month') month?: string) {
     return this.expenses.list(month, req.user);
+  }
+
+  @Get('expense-categories')
+  expenseCategories() {
+    return this.expenses.categories();
+  }
+
+  @Roles(UserRole.OWNER)
+  @Post('expense-categories')
+  addExpenseCategory(@Body() body: { name: string }) {
+    return this.expenses.addCategory(body.name);
+  }
+
+  @Roles(UserRole.OWNER)
+  @Delete('expense-categories/:id')
+  removeExpenseCategory(@Param('id') id: string) {
+    return this.expenses.removeCategory(id);
   }
 
   @Post('expenses')

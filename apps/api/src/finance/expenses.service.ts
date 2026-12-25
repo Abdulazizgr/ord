@@ -1,5 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { ExpenseKind } from '@prisma/client';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ExpenseKind, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { MoneyService } from './money.service';
 import {
@@ -37,6 +37,33 @@ export class ExpensesService {
     private prisma: PrismaService,
     private money: MoneyService,
   ) {}
+
+  async categories() {
+    const own = await this.prisma.expenseCategory.findMany({ select: { id: true, name: true }, orderBy: { createdAt: 'asc' } });
+    return { builtIn: EXPENSE_CATEGORIES, own };
+  }
+
+  async addCategory(nameInput: string) {
+    const name = text(nameInput, 40)?.replace(/\s+/g, ' ');
+    if (!name) throw new BadRequestException('Write the category name.');
+    const key = name.toLowerCase();
+    const reserved = [...EXPENSE_CATEGORIES, 'RAW MATERIAL', 'RAW_MATERIAL'].some((c) => c.toLowerCase() === key);
+    if (reserved) throw new ConflictException('This category already exists.');
+    try {
+      return await this.prisma.expenseCategory.create({ data: { name, key }, select: { id: true, name: true } });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        throw new ConflictException('This category already exists.');
+      }
+      throw e;
+    }
+  }
+
+  /** Expenses already recorded with this category keep it. */
+  async removeCategory(id: string) {
+    await this.prisma.expenseCategory.deleteMany({ where: { id } });
+    return { success: true };
+  }
 
   /** Expenses and purchases of one month. Managers see only what came out of the daily cash. */
   async list(monthInput: string | undefined, user: Actor) {
@@ -114,7 +141,10 @@ export class ExpensesService {
   }
 
   async create(input: ExpenseInput, user: Actor) {
-    if (!EXPENSE_CATEGORIES.includes(input.category)) throw new BadRequestException('Choose a category.');
+    const known =
+      EXPENSE_CATEGORIES.includes(input.category) ||
+      (await this.prisma.expenseCategory.findFirst({ where: { name: String(input.category ?? '') } }));
+    if (!known) throw new BadRequestException('Choose a category.');
     const title = text(input.title, 120);
     if (input.category === 'OTHER' && !title) throw new BadRequestException('Write what the expense was for.');
     const amount = money(input.amount, 'Amount');

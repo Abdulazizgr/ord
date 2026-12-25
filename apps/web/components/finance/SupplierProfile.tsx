@@ -166,7 +166,7 @@ function CancelButton({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation();
   return (
     <Button variant="outline" className="border-rose-200 bg-white text-rose-700 hover:bg-rose-50" onClick={onClick}>
-      <XCircle className="h-4 w-4" /> {t('common_cancel')}
+      <XCircle className="h-4 w-4" /> {t('fin_cancel_short')}
     </Button>
   );
 }

@@ -52,12 +52,10 @@ const MARKET = '__market__';
 /** Goods received from a supplier, or bought at the market without one. */
 export function DeliveryModal({
   supplierId,
-  market,
   onClose,
   onSaved,
 }: {
   supplierId?: string;
-  market?: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -66,7 +64,7 @@ export function DeliveryModal({
   const items = useLoad<Item[]>('/finance/items');
   const suppliers = useLoad<any[]>('/finance/suppliers');
 
-  const [supplier, setSupplier] = useState(supplierId ?? (market ? MARKET : ''));
+  const [supplier, setSupplier] = useState(supplierId ?? '');
   const [newSupplier, setNewSupplier] = useState({ name: '', phone: '' });
   const [store, setStore] = useState<'MAIN_STORE' | 'KITCHEN_STORE'>('MAIN_STORE');
   const [lines, setLines] = useState<Line[]>([emptyLine(0)]);
