@@ -473,7 +473,8 @@ model Expense {
   title        String
   category     String      // RENT, ELECTRICITY, WATER, TRANSPORT, MAINTENANCE, CLEANING, OTHER
   kind         ExpenseKind @default(BUSINESS)
-  periodMonth  String?     // "YYYY-MM", BUSINESS expenses only
+  periodMonth  String?     // "YYYY-MM", first month it pays for; BUSINESS expenses only
+  coverMonths  Int         @default(1) // Rent paid for several months is divided equally over them
   amount       Decimal     @db.Decimal(10, 2)
   date         DateTime    @default(now())
   recordedById String

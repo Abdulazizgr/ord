@@ -67,6 +67,16 @@ export function monthRange(key: string): Range {
   };
 }
 
+/** Divides an amount equally over months. The last month takes the rounding difference. */
+export function monthShares(amount: number, firstMonth: string, count: number): { month: string; amount: number }[] {
+  const share = Math.floor((amount * 100) / count + 1e-6) / 100;
+  const out: { month: string; amount: number }[] = [];
+  for (let i = 0, month = firstMonth; i < count; i++, month = nextMonth(month)) {
+    out.push({ month, amount: i === count - 1 ? round2(amount - share * (count - 1)) : share });
+  }
+  return out;
+}
+
 /** Range used by the profit dashboard. Month and year are calendar periods. */
 export function timeframeRange(timeframe: 'day' | 'week' | 'month' | 'year', now = new Date()): Range {
   const today = dayRange(dateKey(now));

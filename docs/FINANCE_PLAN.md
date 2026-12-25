@@ -127,13 +127,14 @@ The Stock page also gets a **Receive delivery** button that opens the same deliv
 ## 5. Task 2: Expenses and daily cash
 
 **Add expense**
-1. What is it? **Raw material** or **Other expense**.
-2. Raw material: choose items and the store, like a delivery, but the supplier is optional ("market purchase"). It goes into stock.
-3. Other: category (rent, electricity, water, transport, maintenance, other), amount, note.
+1. Raw materials are not added here. They come from Receive delivery (Suppliers or Stock page), where the supplier is optional ("market purchase").
+2. Choose a category (rent, electricity, water, transport, maintenance, cleaning, other, or one the owner added).
+3. Enter the amount and a note.
 4. Source:
    - **Manager:** always daily cash.
    - **Owner:** daily cash, own money, or both. Example: total 12,000, daily cash 4,000, owner 8,000. The two must equal the total.
-5. Monthly costs such as rent also choose **which month** they belong to.
+5. Rent, electricity and water also ask **which month** they pay for. Rent can cover several months: the amount is divided equally over them in the "with credit" report. All other expenses belong to their payment date.
+6. The owner can add categories.
 
 **Daily Cash tab**
 
@@ -215,7 +216,8 @@ Stock value is saved at the end of each month, because it cannot be worked out r
 | `Supplier` | add `openingBalance`, `isActive`, `notes` |
 | `PurchaseOrder` | `supplierId` becomes optional; add `dueDate`, `createdByName`, `isTracked`, `cancelledAt`, `cancelReason` |
 | `SupplierPayment` (new) | supplier, optional delivery it was paid for, amount, date, note, recorded by. What each delivery still owes is calculated, not stored |
-| `Expense` | add `kind` (DAILY / BUSINESS), `periodMonth`, cancel fields |
+| `Expense` | add `kind` (DAILY / BUSINESS), `periodMonth`, `coverMonths`, cancel fields |
+| `ExpenseCategory` (new) | categories added by the owner |
 | `Employee` (new) | name, job, optional `userId`, monthly salary, active |
 | `PayrollRun` (new) | month (unique), status, approved by |
 | `PayrollItem` (new) | employee, salary at that time, bonus, deduction, advance, net |

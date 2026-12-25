@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import {
-  Choice,
   Empty,
   Field,
   FormModal,
@@ -36,6 +35,12 @@ import {
 } from './shared';
 
 const MONTHLY = ['RENT', 'ELECTRICITY', 'WATER'];
+
+const addMonths = (month: string, count: number) => {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + count, 1)).toISOString().slice(0, 7);
+};
+const fmtMonths = (first: string, count: number) => (count > 1 ? `${fmtMonth(first)} – ${fmtMonth(addMonths(first, count - 1))}` : fmtMonth(first));
 
 interface Categories {
   builtIn: string[];
@@ -156,7 +161,7 @@ function ExpenseRow({ r, amount, onCancel }: { r: any; amount: number; onCancel?
   const details = [
     fmtDate(r.date),
     purchase ? r.kind || t('fin_kind_PURCHASE') : r.title !== r.category && t(`fin_cat_${r.category}`, r.category),
-    r.periodMonth && `${t('fin_for_month')} ${fmtMonth(r.periodMonth)}`,
+    r.periodMonth && `${t('fin_for_month')} ${fmtMonths(r.periodMonth, r.coverMonths)}`,
     r.recordedByName && `${t('fin_by')} ${r.recordedByName}`,
     r.notes,
     r.cancelReason,
@@ -297,32 +302,30 @@ function ExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
   const [category, setCategory] = useState('TRANSPORT');
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
-  const [kind, setKind] = useState<'DAILY' | 'BUSINESS'>('DAILY');
   const [periodMonth, setPeriodMonth] = useState(thisMonth());
+  const [coverMonths, setCoverMonths] = useState('1');
   const [date, setDate] = useState(todayKey());
   const [funding, setFunding] = useState(defaultFunding);
   const [notes, setNotes] = useState('');
   const value = toNumber(amount);
-  const choose = (next: string) => {
-    setCategory(next);
-    setKind(MONTHLY.includes(next) ? 'BUSINESS' : 'DAILY');
-  };
+  const monthly = MONTHLY.includes(category);
+  const cover = category === 'RENT' ? Number(coverMonths) : 1;
   const names = categories.data ? [...categories.data.builtIn.filter((c) => c !== 'OTHER'), ...categories.data.own.map((c) => c.name), 'OTHER'] : [category];
 
   return (
     <FormModal
       title={t('fin_add_expense')}
-      disabled={value <= 0 || (category === 'OTHER' && !title.trim())}
+      disabled={value <= 0 || categories.loading || (category === 'OTHER' && !title.trim())}
       onClose={onClose}
       onSubmit={async () => {
-        await post('/finance/expenses', { category, title, kind, periodMonth, date, notes, amount: value, funding: toFunding(funding, value, isOwner) });
+        await post('/finance/expenses', { category, title, ...(monthly ? { periodMonth, coverMonths: cover } : {}), date, notes, amount: value, funding: toFunding(funding, value, isOwner) });
         onSaved();
       }}
     >
       <div>
         <Field label={t('fin_category')}>
           <span className="flex gap-2">
-            <Select className="flex-1" value={category} onChange={(e) => choose(e.target.value)}>
+            <Select className="flex-1" value={category} onChange={(e) => setCategory(e.target.value)}>
               {names.map((c) => (
                 <option key={c} value={c}>
                   {t(`fin_cat_${c}`, c)}
@@ -343,7 +346,7 @@ function ExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
               autoFocus
               onAdded={async (name) => {
                 await categories.reload();
-                choose(name);
+                setCategory(name);
                 setAdding(false);
               }}
             />
@@ -357,30 +360,41 @@ function ExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
         <MoneyInput value={amount} onChange={setAmount} placeholder="0" />
       </Field>
       <FundingSource total={value} value={funding} onChange={setFunding} />
-      {isOwner && (
-        <>
-          <div>
-            <span className="mb-1 block text-xs font-bold text-stone-600">{t('fin_belongs')}</span>
-            <Choice
-              value={kind}
-              onChange={setKind}
-              options={[
-                { value: 'DAILY', label: t('fin_that_day') },
-                { value: 'BUSINESS', label: t('fin_whole_month') },
-              ]}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t('fin_date')}>
-              <input type="date" required className={inputClass} max={todayKey()} value={date} onChange={(e) => setDate(e.target.value)} />
+      {monthly && (
+        <div className="rounded-2xl border border-stone-200 bg-stone-50 p-3">
+          <div className={cn('grid gap-3', category === 'RENT' && 'sm:grid-cols-2')}>
+            <Field label={t(cover > 1 ? 'fin_first_month' : 'fin_which_month')}>
+              <input type="month" required className={inputClass} value={periodMonth} onChange={(e) => setPeriodMonth(e.target.value)} />
             </Field>
-            {kind === 'BUSINESS' && (
-              <Field label={t('fin_month')}>
-                <input type="month" required className={inputClass} value={periodMonth} onChange={(e) => setPeriodMonth(e.target.value)} />
+            {category === 'RENT' && (
+              <Field label={t('fin_how_many_months')}>
+                <Select value={coverMonths} onChange={(e) => setCoverMonths(e.target.value)}>
+                  {Array.from({ length: 24 }, (_, i) => (
+                    <option key={i} value={i + 1}>
+                      {i + 1}
+                    </option>
+                  ))}
+                </Select>
               </Field>
             )}
           </div>
-        </>
+          {cover > 1 && periodMonth && (
+            <p className="mt-2 text-xs font-semibold text-stone-700">
+              {fmtMonths(periodMonth, cover)}
+              {value > 0 && (
+                <>
+                  {': '}
+                  <Money value={round2(value / cover)} /> {t('fin_each_month')}
+                </>
+              )}
+            </p>
+          )}
+        </div>
+      )}
+      {isOwner && (
+        <Field label={t('fin_paid_on')}>
+          <input type="date" required className={inputClass} max={todayKey()} value={date} onChange={(e) => setDate(e.target.value)} />
+        </Field>
       )}
       <Field label={t('fin_notes')}>
         <input className={inputClass} value={notes} onChange={(e) => setNotes(e.target.value)} />

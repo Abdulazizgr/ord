@@ -252,14 +252,14 @@ async function add() {
   };
   for (const month of [lastMonth, thisMonth]) {
     const on = (d: number) => (`${month}-${String(d).padStart(2, '0')}` <= today ? `${month}-${String(d).padStart(2, '0')}` : null);
-    const bill = (d: number, title: string, category: string, split: Split) => {
+    const bill = (d: number, title: string, category: string, split: Split, monthly = true) => {
       const day = on(d);
-      if (day) spend(title, category, at(day, 11), split, owner, month);
+      if (day) spend(title, category, at(day, 11), split, owner, monthly ? month : null);
     };
     bill(1, 'Shop rent', 'RENT', { cash: 2000, own: 38000 });
     bill(8, 'Electricity bill', 'ELECTRICITY', { own: month === lastMonth ? 7400 : 8150 });
     bill(9, 'Water bill', 'WATER', { own: 1850 });
-    bill(15, 'Fridge repair', 'MAINTENANCE', { own: 3200 });
+    bill(15, 'Fridge repair', 'MAINTENANCE', { own: 3200 }, false);
   }
   days.forEach((day, i) => {
     if (i % 3 === 0) spend('Transport', 'TRANSPORT', at(day, 9, 30), { cash: between(3, 8) * 50 }, manager, null);

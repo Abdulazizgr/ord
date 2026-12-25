@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { Choice, Empty, Loaded, Money, Panel, fmt, fmtDate, inputClass, thisMonth, useLoad } from './shared';
+import { Choice, Empty, Loaded, Money, Panel, fmt, fmtDate, inputClass, round2, thisMonth, useLoad } from './shared';
 
 export function MonthlyReportTab() {
   const { t } = useTranslation();
@@ -40,8 +40,7 @@ export function MonthlyReportTab() {
                 <dl className="space-y-3 text-sm font-semibold">
                   <Row label={t('fin_sales')} value={r.sales} strong />
                   <Row label={t('fin_purchases')} value={costs.purchases} minus />
-                  <Row label={t('fin_daily_exp')} value={costs.dailyExpenses} minus />
-                  <Row label={t('fin_business_exp')} value={costs.businessExpenses} minus />
+                  <Row label={t('fin_expenses')} value={round2(costs.dailyExpenses + costs.businessExpenses)} minus />
                   {costs.byCategory.map((c: any) => (
                     <Row key={c.category} label={t(`fin_cat_${c.category}`, c.category)} value={c.amount} sub />
                   ))}

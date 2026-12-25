@@ -20,11 +20,15 @@ import {
 
 export const EXPENSE_CATEGORIES = ['RENT', 'ELECTRICITY', 'WATER', 'TRANSPORT', 'MAINTENANCE', 'CLEANING', 'OTHER'];
 
+/** Bills that pay for a month. Everything else belongs to the day it was paid. */
+const MONTHLY_CATEGORIES = ['RENT', 'ELECTRICITY', 'WATER'];
+const MAX_COVER_MONTHS = 24;
+
 export interface ExpenseInput {
   category: string;
   title?: string;
-  kind?: ExpenseKind;
   periodMonth?: string;
+  coverMonths?: number;
   amount: number;
   date?: string;
   notes?: string;
@@ -65,7 +69,7 @@ export class ExpensesService {
     return { success: true };
   }
 
-  /** Expenses and purchases of one month. Managers see only what came out of the daily cash. */
+  /** Expenses and purchases recorded in one month, by payment date. Managers see only what came out of the daily cash. */
   async list(monthInput: string | undefined, user: Actor) {
     const month = monthInput ? assertMonthKey(monthInput) : monthKey();
     const { start, end } = monthRange(month);
@@ -75,7 +79,7 @@ export class ExpensesService {
     const [expenses, purchases] = await Promise.all([
       this.prisma.expense.findMany({
         where: {
-          OR: [{ periodMonth: month }, { periodMonth: null, date: inMonth }],
+          date: inMonth,
           ...(owner ? {} : { moneyOut: { some: {}, every: { source: 'DAILY_CASH' } } }),
         },
         include: { moneyOut: true, recordedBy: { select: { name: true } } },
@@ -102,6 +106,7 @@ export class ExpensesService {
         category: e.category,
         kind: e.kind as string,
         periodMonth: e.periodMonth,
+        coverMonths: e.coverMonths,
         date: e.date,
         amount: num(e.amount),
         notes: e.notes,
@@ -118,6 +123,7 @@ export class ExpensesService {
         category: 'RAW_MATERIAL',
         kind: p.supplier?.name ?? '',
         periodMonth: null,
+        coverMonths: 1,
         date: p.receivedAt,
         amount: num(p.totalAmount),
         notes: p.notes,
@@ -149,9 +155,13 @@ export class ExpensesService {
     if (input.category === 'OTHER' && !title) throw new BadRequestException('Write what the expense was for.');
     const amount = money(input.amount, 'Amount');
     const date = resolveDate(input.date, user);
-    // The manager handles daily costs; monthly business costs belong to the owner
-    const kind = isOwner(user) && input.kind === 'BUSINESS' ? ExpenseKind.BUSINESS : ExpenseKind.DAILY;
-    const periodMonth = kind === 'BUSINESS' ? assertMonthKey(input.periodMonth || monthKey(date)) : null;
+    const monthly = MONTHLY_CATEGORIES.includes(input.category);
+    const kind = monthly ? ExpenseKind.BUSINESS : ExpenseKind.DAILY;
+    const periodMonth = monthly ? assertMonthKey(input.periodMonth || monthKey(date)) : null;
+    const coverMonths = monthly ? Number(input.coverMonths ?? 1) : 1;
+    if (!Number.isInteger(coverMonths) || coverMonths < 1 || coverMonths > MAX_COVER_MONTHS) {
+      throw new BadRequestException(`The number of months must be between 1 and ${MAX_COVER_MONTHS}.`);
+    }
 
     const expense = await this.prisma.$transaction(async (tx) => {
       const created = await tx.expense.create({
@@ -160,6 +170,7 @@ export class ExpensesService {
           category: input.category,
           kind,
           periodMonth,
+          coverMonths,
           amount,
           date,
           notes: text(input.notes),

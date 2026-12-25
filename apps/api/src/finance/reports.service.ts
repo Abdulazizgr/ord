@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { computeBalance } from './suppliers.service';
-import { Range, Tx, assertMonthKey, monthKey, monthRange, nextMonth, num, round2, sumBy } from './finance.util';
+import { Range, Tx, assertMonthKey, monthKey, monthRange, monthShares, nextMonth, num, round2, sumBy } from './finance.util';
 
 /** Orders that count as sales. */
 export const SOLD: Prisma.OrderWhereInput = {
@@ -98,8 +98,8 @@ export class ReportsService {
         select: { totalAmount: true, isTracked: true },
       }),
       this.prisma.expense.findMany({
-        where: { cancelledAt: null, OR: [{ date: inRange }, { periodMonth: { in: months } }] },
-        select: { amount: true, kind: true, date: true, periodMonth: true, category: true },
+        where: { cancelledAt: null, OR: [{ date: inRange }, { periodMonth: { in: months } }, { coverMonths: { gt: 1 }, periodMonth: { lt: months[0] } }] },
+        select: { amount: true, kind: true, date: true, periodMonth: true, coverMonths: true, category: true },
       }),
       this.prisma.payrollItem.findMany({
         where: { run: { status: 'APPROVED', month: { in: months } } },
@@ -113,12 +113,22 @@ export class ReportsService {
     ]);
     const paidFor = (...kinds: string[]) => sumBy(paid.filter((p) => kinds.includes(p.kind)), (p) => p._sum.amount);
     const paidInRange = expenses.filter((e) => e.date >= start && e.date < end);
-    const ofPeriod = expenses.filter((e) => (e.periodMonth ? months.includes(e.periodMonth) : e.date >= start && e.date < end));
-    const build = (list: typeof expenses, purchasesTotal: number, payroll: number) => {
+    // A bill counts in the months it pays for, whenever it was paid
+    const ofPeriod = expenses
+      .map((e) => ({
+        ...e,
+        amount: e.periodMonth
+          ? sumBy(monthShares(num(e.amount), e.periodMonth, e.coverMonths).filter((s) => months.includes(s.month)), (s) => s.amount)
+          : e.date >= start && e.date < end
+            ? num(e.amount)
+            : 0,
+      }))
+      .filter((e) => e.amount > 0);
+    const build = (list: { kind: string; category: string; amount: Prisma.Decimal | number }[], purchasesTotal: number, payroll: number) => {
       const dailyExpenses = sumBy(list.filter((e) => e.kind === 'DAILY'), (e) => e.amount);
       const business = list.filter((e) => e.kind === 'BUSINESS');
-      const byCategory = [...new Set(business.map((e) => e.category))]
-        .map((category) => ({ category, amount: sumBy(business.filter((e) => e.category === category), (e) => e.amount) }))
+      const byCategory = [...new Set(list.map((e) => e.category))]
+        .map((category) => ({ category, amount: sumBy(list.filter((e) => e.category === category), (e) => e.amount) }))
         .sort((a, b) => b.amount - a.amount);
       const businessExpenses = sumBy(business, (e) => e.amount);
       return {
