@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { Plus, Search, Trash2 } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/lib/i18n';
 import {
   Choice,
@@ -31,15 +32,18 @@ interface Unit {
 interface Item {
   id: string;
   name: string;
+  baseUnitId: string; // The unit shown on the Stock page
   costPerBaseUnit: number;
   units: Unit[];
 }
 interface Line {
-  item: Item;
-  unitId: string;
+  key: number;
+  item: Item | null; // Null until an item is chosen
   quantity: string;
   price: string;
 }
+
+const emptyLine = (key: number): Line => ({ key, item: null, quantity: '', price: '' });
 
 const NEW = '__new__';
 const MARKET = '__market__';
@@ -64,8 +68,8 @@ export function DeliveryModal({
   const [supplier, setSupplier] = useState(supplierId ?? (market ? MARKET : ''));
   const [newSupplier, setNewSupplier] = useState({ name: '', phone: '' });
   const [store, setStore] = useState<'MAIN_STORE' | 'KITCHEN_STORE'>('MAIN_STORE');
-  const [lines, setLines] = useState<Line[]>([]);
-  const [search, setSearch] = useState('');
+  const [lines, setLines] = useState<Line[]>([emptyLine(0)]);
+  const nextKey = useRef(1);
   const [paid, setPaid] = useState('');
   const [funding, setFunding] = useState(defaultFunding);
   const [dueDate, setDueDate] = useState('');
@@ -78,23 +82,15 @@ export function DeliveryModal({
   const paidNow = isMarket ? total : toNumber(paid);
   const credit = round2(total - paidNow);
 
-  const matches = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return (items.data ?? [])
-      .filter((i) => !lines.some((l) => l.item.id === i.id) && i.name.toLowerCase().includes(q))
-      .slice(0, 8);
-  }, [items.data, lines, search]);
-
-  const addItem = (item: Item) => {
-    setLines((prev) => [...prev, { item, unitId: item.units[0].id, quantity: '', price: '' }]);
-    setSearch('');
+  const change = (key: number, patch: Partial<Line>) => setLines((prev) => prev.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+  const chooseItem = (key: number, id: string) => {
+    const item = items.data?.find((i) => i.id === id);
+    if (item) change(key, { item });
   };
-  const change = (id: string, patch: Partial<Line>) =>
-    setLines((prev) => prev.map((l) => (l.item.id === id ? { ...l, ...patch } : l)));
+  const addLine = () => setLines((prev) => [...prev, emptyLine(nextKey.current++)]);
 
   const ready =
-    lines.length > 0 &&
-    lines.every((l) => toNumber(l.quantity) > 0 && toNumber(l.price) > 0) &&
+    lines.every((l) => l.item && toNumber(l.quantity) > 0 && toNumber(l.price) > 0) &&
     credit >= 0 &&
     supplier !== '' &&
     (supplier !== NEW || newSupplier.name.trim() !== '');
@@ -117,8 +113,8 @@ export function DeliveryModal({
       dueDate: credit > 0 ? dueDate || null : null,
       funding: toFunding(funding, paidNow, isOwner),
       items: lines.map((l) => ({
-        ingredientId: l.item.id,
-        unitId: l.unitId,
+        ingredientId: l.item!.id,
+        unitId: l.item!.baseUnitId,
         quantity: toNumber(l.quantity),
         totalCost: toNumber(l.price),
       })),
@@ -168,72 +164,77 @@ export function DeliveryModal({
 
         <div className="space-y-2">
           <span className="block text-xs font-bold text-stone-600">{t('fin_items')}</span>
-          {lines.map((l) => {
-            const unit = l.item.units.find((u) => u.id === l.unitId)!;
+          {lines.map((l, index) => {
+            const unit = l.item?.units.find((u) => u.id === l.item!.baseUnitId);
+            const large = l.item?.units[0]; // kg or litre; easier to check than grams
             const qty = toNumber(l.quantity);
             const price = toNumber(l.price);
-            const last = l.item.costPerBaseUnit * unit.factor;
+            const last = l.item && large ? l.item.costPerBaseUnit * large.factor : 0;
+            // An item chosen on another line cannot be chosen again
+            const options = (items.data ?? []).filter((i) => !lines.some((other) => other.key !== l.key && other.item?.id === i.id));
             return (
-              <div key={l.item.id} className="rounded-2xl border border-stone-200 bg-stone-50 p-3">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="truncate text-sm font-bold">{l.item.name}</span>
-                  <button type="button" aria-label={`${t('common_remove')} ${l.item.name}`} onClick={() => setLines(lines.filter((x) => x !== l))} className="cursor-pointer rounded-lg p-1 text-stone-400 hover:bg-rose-50 hover:text-rose-600">
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+              <div key={l.key} className="rounded-2xl border border-stone-200 bg-stone-50 p-3">
+                <div className="mb-3 flex items-center gap-2">
+                  <select
+                    aria-label={`${t('fin_item')} ${index + 1}`}
+                    autoFocus={index > 0 && !l.item}
+                    className={`${inputClass} min-w-0 flex-1`}
+                    value={l.item?.id ?? ''}
+                    onChange={(e) => chooseItem(l.key, e.target.value)}
+                  >
+                    <option value="" disabled>
+                      {t('fin_choose_item')}
+                    </option>
+                    {options.map((i) => (
+                      <option key={i.id} value={i.id}>
+                        {i.name}
+                      </option>
+                    ))}
+                  </select>
+                  {lines.length > 1 && (
+                    <button
+                      type="button"
+                      aria-label={`${t('common_remove')} ${l.item?.name ?? `${t('fin_item')} ${index + 1}`}`}
+                      onClick={() => setLines((prev) => prev.filter((x) => x.key !== l.key))}
+                      className="shrink-0 cursor-pointer rounded-lg p-2 text-stone-400 hover:bg-rose-50 hover:text-rose-600"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label={t('fin_quantity')}>
                     <div className="flex gap-1.5">
-                      <MoneyInput step="any" value={l.quantity} onChange={(quantity) => change(l.item.id, { quantity })} placeholder="0" />
-                      <select aria-label="Unit" className={`${inputClass} !w-[72px] shrink-0 !px-2`} value={l.unitId} onChange={(e) => change(l.item.id, { unitId: e.target.value })}>
-                        {l.item.units.map((u) => (
-                          <option key={u.id} value={u.id}>
-                            {u.symbol}
-                          </option>
-                        ))}
-                      </select>
+                      <MoneyInput step="any" value={l.quantity} onChange={(quantity) => change(l.key, { quantity })} placeholder="0" />
+                      {unit && <span className="flex h-10 min-w-[48px] shrink-0 items-center justify-center rounded-xl bg-stone-200 px-3 text-sm font-black text-stone-700">{unit.symbol}</span>}
                     </div>
                   </Field>
                   <Field label={`${t('fin_total_price')} (${t('fin_etb')})`}>
-                    <MoneyInput value={l.price} onChange={(p) => change(l.item.id, { price: p })} placeholder="0" />
+                    <MoneyInput value={l.price} onChange={(p) => change(l.key, { price: p })} placeholder="0" />
                   </Field>
                 </div>
-                <p className="mt-1.5 text-xs font-medium text-stone-500">
-                  {qty > 0 && price > 0 && (
-                    <strong className="text-stone-800">
-                      {fmt(price / qty)} / {unit.symbol}
-                    </strong>
-                  )}{' '}
-                  {last > 0 && `(${t('fin_last_price')}: ${fmt(last)} / ${unit.symbol})`}
-                </p>
+                {unit && large && (
+                  <p className="mt-1.5 text-xs font-medium text-stone-500">
+                    {qty > 0 && large.id !== unit.id && (
+                      <strong className="text-stone-800">
+                        {qty.toLocaleString('en-US')} {unit.symbol} = {(qty / large.factor).toLocaleString('en-US', { maximumFractionDigits: 3 })} {large.symbol}
+                        {price > 0 && ' · '}
+                      </strong>
+                    )}
+                    {qty > 0 && price > 0 && (
+                      <strong className="text-stone-800">
+                        {fmt((price / qty) * large.factor)} {t('fin_etb')} / {large.symbol}
+                      </strong>
+                    )}{' '}
+                    {last > 0 && `(${t('fin_last_price')}: ${fmt(last)} / ${large.symbol})`}
+                  </p>
+                )}
               </div>
             );
           })}
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-stone-400" />
-            <input
-              className={`${inputClass} pl-9`}
-              placeholder={t('fin_add_item')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== 'Enter') return;
-                e.preventDefault();
-                if (search.trim() && matches[0]) addItem(matches[0]);
-              }}
-            />
-          </div>
-          {search.trim() && (
-            <div className="overflow-hidden rounded-2xl border border-stone-200">
-              {matches.length === 0 && <p className="p-3 text-xs text-stone-500">{t('fin_no_match')}</p>}
-              {matches.map((i) => (
-                <button key={i.id} type="button" onClick={() => addItem(i)} className="flex w-full cursor-pointer items-center gap-2 border-b border-stone-100 px-3 py-2.5 text-left text-sm font-semibold last:border-0 hover:bg-emerald-50">
-                  <Plus className="h-4 w-4 text-emerald-600" />
-                  {i.name}
-                </button>
-              ))}
-            </div>
-          )}
+          <Button type="button" variant="secondary" className="w-full" disabled={lines.some((l) => !l.item) || lines.length >= (items.data?.length ?? 0)} onClick={addLine}>
+            <Plus className="h-4 w-4" /> {t('fin_add_item')}
+          </Button>
         </div>
 
         <div className="flex items-center justify-between rounded-2xl bg-stone-100 px-4 py-3">
