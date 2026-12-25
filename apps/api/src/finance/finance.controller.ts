@@ -3,7 +3,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { UserRole } from '@cafe/shared-types';
 import { Roles, RolesGuard } from '../auth/roles.guard';
 import { CashService } from './cash.service';
-import { ExpenseInput, ExpensesService } from './expenses.service';
+import { CategoryInput, ExpenseInput, ExpensesService } from './expenses.service';
 import { Funding } from './finance.util';
 import { EmployeeInput, PayrollService } from './payroll.service';
 import { ReportsService } from './reports.service';
@@ -86,8 +86,14 @@ export class FinanceController {
 
   @Roles(UserRole.OWNER)
   @Post('expense-categories')
-  addExpenseCategory(@Body() body: { name: string }) {
-    return this.expenses.addCategory(body.name);
+  addExpenseCategory(@Body() body: CategoryInput) {
+    return this.expenses.addCategory(body);
+  }
+
+  @Roles(UserRole.OWNER)
+  @Patch('expense-categories/:id')
+  updateExpenseCategory(@Param('id') id: string, @Body() body: CategoryInput) {
+    return this.expenses.updateCategory(id, body);
   }
 
   @Roles(UserRole.OWNER)
@@ -99,6 +105,11 @@ export class FinanceController {
   @Post('expenses')
   createExpense(@Req() req: any, @Body() body: ExpenseInput) {
     return this.expenses.create(body, req.user);
+  }
+
+  @Patch('expenses/:id')
+  updateExpense(@Req() req: any, @Param('id') id: string, @Body() body: ExpenseInput) {
+    return this.expenses.update(id, body, req.user);
   }
 
   @Post('expenses/:id/cancel')

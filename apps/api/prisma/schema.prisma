@@ -433,12 +433,15 @@ enum PayrollStatus {
 }
 
 // Every payment leaving the business. A payment split between two sources creates two rows.
-/// Expense categories added by the owner, next to the built-in ones.
-/// Expenses keep the name itself, so removing a category does not change old records.
+/// Expense categories. The default ones are created on first use and have a code, which
+/// the web app translates until the owner renames them. Expenses keep the category name.
 model ExpenseCategory {
   id        String   @id @default(uuid())
   name      String
   key       String   @unique // Lower-case name, so the same category is not added twice
+  code      String?  @unique // "RENT", "OTHER", ... for the default categories
+  isMonthly Boolean  @default(false) // A bill that pays for one or more months, like rent
+  isActive  Boolean  @default(true) // Deleted categories stay, so old expenses are not affected
   createdAt DateTime @default(now())
 }
 

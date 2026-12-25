@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Layers, Package, Plus, Receipt, Tags, Trash2, XCircle } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Layers, Package, Pencil, Plus, Receipt, Tags, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -22,6 +22,7 @@ import {
   fmt,
   fmtDate,
   fmtMonth,
+  fromSources,
   inputClass,
   post,
   round2,
@@ -34,17 +35,17 @@ import {
   useNotify,
 } from './shared';
 
-const MONTHLY = ['RENT', 'ELECTRICITY', 'WATER'];
-
 const addMonths = (month: string, count: number) => {
   const [y, m] = month.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1 + count, 1)).toISOString().slice(0, 7);
 };
 const fmtMonths = (first: string, count: number) => (count > 1 ? `${fmtMonth(first)} – ${fmtMonth(addMonths(first, count - 1))}` : fmtMonth(first));
 
-interface Categories {
-  builtIn: string[];
-  own: { id: string; name: string }[];
+interface Category {
+  id: string;
+  name: string;
+  code: string | null;
+  isMonthly: boolean;
 }
 
 export function ExpensesTab() {
@@ -54,7 +55,8 @@ export function ExpensesTab() {
   const [month, setMonth] = useState(thisMonth());
   const [type, setType] = useState<'ALL' | 'PURCHASE' | 'EXPENSE'>('ALL');
   const [source, setSource] = useState<'all' | 'dailyCash' | 'owner'>('all');
-  const [dialog, setDialog] = useState<'add' | 'categories' | { cancel: string } | null>(null);
+  const [dialog, setDialog] = useState<'add' | 'categories' | { edit: any } | { remove: any } | null>(null);
+  const [showDeleted, setShowDeleted] = useState(false);
   const load = useLoad(`/finance/expenses?month=${month}`);
   const close = () => setDialog(null);
   const done = (message: string) => {
@@ -66,7 +68,9 @@ export function ExpensesTab() {
   const amountOf = (r: any): number => (source === 'all' ? r.amount : r.sources?.[source] ?? 0);
   const paidFrom = ((load.data?.rows ?? []) as any[]).filter((r) => source === 'all' || amountOf(r) > 0);
   const totalOf = (wanted: string) => round2(paidFrom.filter((r) => !r.cancelledAt && (wanted === 'ALL' || r.type === wanted)).reduce((sum, r) => sum + amountOf(r), 0));
-  const rows = paidFrom.filter((r) => type === 'ALL' || r.type === type);
+  const ofType = paidFrom.filter((r) => type === 'ALL' || r.type === type);
+  const deleted = ofType.filter((r) => r.cancelledAt).length;
+  const rows = ofType.filter((r) => showDeleted || !r.cancelledAt);
 
   return (
     <>
@@ -137,24 +141,46 @@ export function ExpensesTab() {
                     key={r.id}
                     r={r}
                     amount={amountOf(r)}
-                    // Deliveries from a supplier are cancelled on the supplier's page
-                    onCancel={r.cancelledAt || r.supplierId ? undefined : () => setDialog({ cancel: r.type === 'EXPENSE' ? `expenses/${r.id}` : `deliveries/${r.id}` })}
+                    onEdit={() => setDialog({ edit: r })}
+                    onDelete={() => setDialog({ remove: r })}
                   />
                 ))}
               </ul>
             </Panel>
+            {deleted > 0 && (
+              <Button size="lg" variant="outline" className="w-full bg-white !text-sm" aria-pressed={showDeleted} onClick={() => setShowDeleted(!showDeleted)}>
+                {showDeleted ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />} {t(showDeleted ? 'fin_hide_deleted' : 'fin_show_deleted')} ({deleted})
+              </Button>
+            )}
           </>
         )}
       </Loaded>
 
       {dialog === 'add' && <ExpenseModal onClose={close} onSaved={() => done(t('fin_saved'))} />}
-      {dialog === 'categories' && <CategoriesModal onClose={close} />}
-      {dialog && typeof dialog === 'object' && <ReasonModal title={t('fin_cancel_entry')} path={`/finance/${dialog.cancel}/cancel`} onClose={close} onDone={() => done(t('fin_cancelled'))} />}
+      {dialog === 'categories' && (
+        <CategoriesModal
+          onClose={() => {
+            close();
+            load.reload(); // A renamed category changes the list
+          }}
+        />
+      )}
+      {dialog && typeof dialog === 'object' && 'edit' in dialog && <ExpenseModal expense={dialog.edit} onClose={close} onSaved={() => done(t('fin_saved'))} />}
+      {dialog && typeof dialog === 'object' && 'remove' in dialog && (
+        <ReasonModal
+          title={`${t('common_delete')}: ${t(`fin_cat_${dialog.remove.title}`, dialog.remove.title)}`}
+          hint={t(dialog.remove.type === 'PURCHASE' ? 'fin_delete_purchase_hint' : 'fin_delete_expense_hint')}
+          submitLabel={t('common_delete')}
+          path={`/finance/${dialog.remove.type === 'PURCHASE' ? 'deliveries' : 'expenses'}/${dialog.remove.id}/cancel`}
+          onClose={close}
+          onDone={() => done(t('fin_deleted'))}
+        />
+      )}
     </>
   );
 }
 
-function ExpenseRow({ r, amount, onCancel }: { r: any; amount: number; onCancel?: () => void }) {
+function ExpenseRow({ r, amount, onEdit, onDelete }: { r: any; amount: number; onEdit: () => void; onDelete: () => void }) {
   const { t } = useTranslation();
   const purchase = r.type === 'PURCHASE';
   const Icon = purchase ? Package : Receipt;
@@ -175,7 +201,7 @@ function ExpenseRow({ r, amount, onCancel }: { r: any; amount: number; onCancel?
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-sm font-black">
             {t(`fin_cat_${r.title}`, r.title)}
-            {r.cancelledAt && <Pill tone="gray">{t('fin_cancelled')}</Pill>}
+            {r.cancelledAt && <Pill tone="gray">{t('fin_deleted')}</Pill>}
           </div>
           <div className="text-xs font-medium text-stone-500">{details.join(' · ')}</div>
           {r.sources && !r.cancelledAt && (
@@ -189,136 +215,226 @@ function ExpenseRow({ r, amount, onCancel }: { r: any; amount: number; onCancel?
       </div>
       <div className="flex items-center justify-between gap-4 sm:justify-end">
         <Money value={amount} className={cn('text-base font-black', r.cancelledAt && 'text-stone-500 line-through')} />
-        {onCancel && (
-          <Button variant="outline" className="border-rose-200 bg-white text-rose-700 hover:bg-rose-50" onClick={onCancel}>
-            <XCircle className="h-4 w-4" /> {t('fin_cancel_short')}
-          </Button>
+        {!r.cancelledAt && (
+          <div className="flex gap-2">
+            {r.supplierId ? (
+              // Changes stock and the supplier's credit, so it is corrected where all three are shown
+              <Button variant="outline" className="bg-white" onClick={() => (window.location.hash = `#suppliers/${r.supplierId}`)}>
+                {t('fin_open_supplier')} <ArrowRight className="h-4 w-4" />
+              </Button>
+            ) : r.canChange ? (
+              <>
+                {!purchase && (
+                  <Button variant="outline" className="bg-white" aria-label={`${t('common_edit')}: ${r.title}`} onClick={onEdit}>
+                    <Pencil className="h-4 w-4" /> {t('common_edit')}
+                  </Button>
+                )}
+                <Button variant="outline" size="icon" className="border-rose-200 bg-white text-rose-700 hover:bg-rose-50" title={t('common_delete')} aria-label={`${t('common_delete')}: ${r.title}`} onClick={onDelete}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </>
+            ) : null}
+          </div>
         )}
       </div>
     </li>
   );
 }
 
-/** A name and an Add button. Enter adds too, without saving the form around it. */
-function NewCategory({ onAdded, autoFocus }: { onAdded: (name: string) => Promise<void> | void; autoFocus?: boolean }) {
+/** Adds a category, or changes one. Not a <form>, because it is also used inside the expense form. */
+function CategoryEditor({ category, onSaved, onCancel }: { category?: Category; onSaved: (saved: Category) => Promise<void> | void; onCancel?: () => void }) {
   const { t } = useTranslation();
-  const [name, setName] = useState('');
+  const label = category ? t(`fin_cat_${category.name}`, category.name) : '';
+  const [name, setName] = useState(label);
+  const [isMonthly, setIsMonthly] = useState(category?.isMonthly ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const add = async () => {
+  const save = async () => {
     if (!name.trim() || saving) return;
     setSaving(true);
     setError(null);
     try {
-      const created = await post('/finance/expense-categories', { name });
-      await onAdded(created.name);
-      setName('');
+      // An unchanged name is not sent, so a default category stays translated
+      const body = { isMonthly, ...(name.trim() === label ? {} : { name }) };
+      const saved = await post(`/finance/expense-categories${category ? `/${category.id}` : ''}`, body, category ? 'PATCH' : 'POST');
+      await onSaved(saved);
+      if (!category) {
+        setName('');
+        setIsMonthly(false);
+      }
     } catch (e: any) {
       setError(e.message);
     }
     setSaving(false);
   };
   return (
-    <div>
-      <div className="flex gap-2">
-        <input
-          autoFocus={autoFocus}
-          aria-label={t('fin_new_category')}
-          placeholder={t('fin_new_category_ph')}
-          maxLength={40}
-          className={inputClass}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter') return;
-            e.preventDefault();
-            add();
-          }}
-        />
-        <Button type="button" className="h-10" disabled={!name.trim() || saving} onClick={add}>
-          {t('fin_add')}
-        </Button>
-      </div>
+    <div className="space-y-3 rounded-2xl border border-stone-200 bg-stone-50 p-3">
+      <input
+        autoFocus
+        aria-label={t(category ? 'fin_category_name' : 'fin_new_category')}
+        placeholder={t('fin_new_category_ph')}
+        maxLength={40}
+        className={inputClass}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          save();
+        }}
+      />
+      <label className="flex cursor-pointer items-start gap-2.5">
+        <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600" checked={isMonthly} onChange={(e) => setIsMonthly(e.target.checked)} />
+        <span>
+          <span className="block text-sm font-bold">{t('fin_monthly_bill')}</span>
+          <span className="block text-xs font-medium text-stone-500">{t('fin_monthly_bill_hint')}</span>
+        </span>
+      </label>
       {error && (
-        <p role="alert" className="mt-1.5 text-xs font-semibold text-rose-700">
+        <p role="alert" className="text-xs font-semibold text-rose-700">
           {error}
         </p>
       )}
+      <div className="flex justify-end gap-2">
+        {onCancel && (
+          <Button type="button" variant="outline" className="bg-white" disabled={saving} onClick={onCancel}>
+            {t('common_cancel')}
+          </Button>
+        )}
+        <Button type="button" disabled={!name.trim() || saving} onClick={save}>
+          {t(category ? 'fin_save' : 'fin_add')}
+        </Button>
+      </div>
     </div>
   );
 }
 
 function CategoriesModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const load = useLoad<Categories>('/finance/expense-categories');
-  const notify = useNotify();
+  const load = useLoad<Category[]>('/finance/expense-categories');
+  const [open, setOpen] = useState<{ id: string; mode: 'edit' | 'delete' } | 'new' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const saved = async () => {
+    await load.reload();
+    setOpen(null);
+  };
   const remove = async (id: string) => {
+    setError(null);
     try {
       await post(`/finance/expense-categories/${id}`, {}, 'DELETE');
-      load.reload();
+      await saved();
     } catch (e: any) {
-      notify(e.message, 'error');
+      setError(e.message);
     }
   };
   return (
     <FormModal title={t('fin_categories')} submitLabel={t('fin_done')} onClose={onClose} onSubmit={async () => {}}>
-      <NewCategory autoFocus onAdded={load.reload} />
+      {open === 'new' ? (
+        <CategoryEditor onSaved={saved} onCancel={() => setOpen(null)} />
+      ) : (
+        <Button type="button" size="lg" variant="outline" className="w-full bg-white !text-sm" onClick={() => setOpen('new')}>
+          <Plus className="h-4 w-4" /> {t('fin_new_category_btn')}
+        </Button>
+      )}
       <Loaded load={load}>
-        <div>
-          <h4 className="mb-1.5 text-xs font-bold text-stone-600">{t('fin_your_categories')}</h4>
-          {load.data?.own.length === 0 && <p className="rounded-xl bg-stone-50 p-3 text-sm font-medium text-stone-500">{t('fin_no_categories')}</p>}
-          <ul className="space-y-1.5">
-            {load.data?.own.map((c) => (
-              <li key={c.id} className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 py-1.5 pl-3 pr-1.5 text-sm font-bold">
-                <span className="min-w-0 break-words">{c.name}</span>
-                <Button type="button" variant="ghost" size="icon" aria-label={`${t('common_remove')} ${c.name}`} className="text-stone-500 hover:bg-rose-50 hover:text-rose-700" onClick={() => remove(c.id)}>
+        <ul className="space-y-2">
+          {load.data?.map((c) => {
+            const label = t(`fin_cat_${c.name}`, c.name);
+            const mode = open && open !== 'new' && open.id === c.id ? open.mode : null;
+            if (mode === 'edit') {
+              return (
+                <li key={c.id}>
+                  <CategoryEditor category={c} onSaved={saved} onCancel={() => setOpen(null)} />
+                </li>
+              );
+            }
+            if (mode === 'delete') {
+              return (
+                <li key={c.id} className="space-y-3 rounded-2xl border border-rose-200 bg-rose-50 p-3">
+                  <p className="text-sm font-bold text-rose-900">
+                    {t('common_delete')}: {label}?
+                  </p>
+                  <p className="text-xs font-medium text-rose-900">{t('fin_category_remove_note')}</p>
+                  {error && (
+                    <p role="alert" className="text-xs font-bold text-rose-700">
+                      {error}
+                    </p>
+                  )}
+                  <div className="flex justify-end gap-2">
+                    <Button type="button" variant="outline" className="bg-white" onClick={() => setOpen(null)}>
+                      {t('fin_keep')}
+                    </Button>
+                    <Button type="button" variant="destructive" onClick={() => remove(c.id)}>
+                      {t('common_delete')}
+                    </Button>
+                  </div>
+                </li>
+              );
+            }
+            return (
+              <li key={c.id} className="flex items-center gap-2 rounded-xl border border-stone-200 py-1.5 pl-3 pr-1.5">
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-sm font-bold">
+                  <span className="min-w-0 break-words">{label}</span>
+                  {c.isMonthly && <Pill tone="gray">{t('fin_monthly_bill')}</Pill>}
+                </span>
+                <Button type="button" variant="ghost" size="icon" title={t('common_edit')} aria-label={`${t('common_edit')}: ${label}`} onClick={() => setOpen({ id: c.id, mode: 'edit' })}>
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="text-rose-700 hover:bg-rose-50"
+                  title={t('common_delete')}
+                  aria-label={`${t('common_delete')}: ${label}`}
+                  onClick={() => {
+                    setError(null);
+                    setOpen({ id: c.id, mode: 'delete' });
+                  }}
+                >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </li>
-            ))}
-          </ul>
-          {!!load.data?.own.length && <p className="mt-2 text-xs font-medium text-stone-500">{t('fin_category_remove_note')}</p>}
-        </div>
-        <div>
-          <h4 className="mb-1.5 text-xs font-bold text-stone-600">{t('fin_builtin_categories')}</h4>
-          <div className="flex flex-wrap gap-1.5">
-            {load.data?.builtIn.map((c) => (
-              <Pill key={c} tone="gray">
-                {t(`fin_cat_${c}`)}
-              </Pill>
-            ))}
-          </div>
-        </div>
+            );
+          })}
+        </ul>
       </Loaded>
     </FormModal>
   );
 }
 
-function ExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+function ExpenseModal({ expense, onClose, onSaved }: { expense?: any; onClose: () => void; onSaved: () => void }) {
   const { t } = useTranslation();
   const isOwner = useIsOwner();
-  const categories = useLoad<Categories>('/finance/expense-categories');
+  const categories = useLoad<Category[]>('/finance/expense-categories');
+  const oldDate = expense ? new Date(expense.date).toLocaleDateString('en-CA', { timeZone: 'Africa/Addis_Ababa' }) : '';
   const [adding, setAdding] = useState(false);
-  const [category, setCategory] = useState('TRANSPORT');
-  const [title, setTitle] = useState('');
-  const [amount, setAmount] = useState('');
-  const [periodMonth, setPeriodMonth] = useState(thisMonth());
-  const [coverMonths, setCoverMonths] = useState('1');
-  const [date, setDate] = useState(todayKey());
-  const [funding, setFunding] = useState(defaultFunding);
-  const [notes, setNotes] = useState('');
+  const [chosen, setCategory] = useState<string>(expense?.category ?? '');
+  const [title, setTitle] = useState<string>(expense && expense.title !== expense.category ? expense.title : '');
+  const [amount, setAmount] = useState(expense ? String(expense.amount) : '');
+  const [periodMonth, setPeriodMonth] = useState<string>(expense?.periodMonth ?? (oldDate.slice(0, 7) || thisMonth()));
+  const [coverMonths, setCoverMonths] = useState(String(expense?.coverMonths ?? 1));
+  const [date, setDate] = useState(oldDate || todayKey());
+  const [funding, setFunding] = useState(expense ? fromSources(expense.sources) : defaultFunding);
+  const [notes, setNotes] = useState<string>(expense?.notes ?? '');
   const value = toNumber(amount);
-  const monthly = MONTHLY.includes(category);
-  const cover = category === 'RENT' ? Number(coverMonths) : 1;
-  const names = categories.data ? [...categories.data.builtIn.filter((c) => c !== 'OTHER'), ...categories.data.own.map((c) => c.name), 'OTHER'] : [category];
+  const list = categories.data ?? [];
+  const category = chosen || list[0]?.name || '';
+  const current = list.find((c) => c.name === category);
+  // The category of an old expense may have been deleted since
+  const names = [...(expense && !list.some((c) => c.name === expense.category) ? [expense.category] : []), ...list.map((c) => c.name)];
+  const monthly = current ? current.isMonthly : !!expense?.periodMonth;
+  const isOther = current?.code === 'OTHER';
+  const cover = Number(coverMonths);
 
   return (
     <FormModal
-      title={t('fin_add_expense')}
-      disabled={value <= 0 || categories.loading || (category === 'OTHER' && !title.trim())}
+      title={t(expense ? 'fin_edit_expense' : 'fin_add_expense')}
+      disabled={value <= 0 || !category || !categories.data || (isOther && !title.trim())}
       onClose={onClose}
       onSubmit={async () => {
-        await post('/finance/expenses', { category, title, ...(monthly ? { periodMonth, coverMonths: cover } : {}), date, notes, amount: value, funding: toFunding(funding, value, isOwner) });
+        const body = { category, title, ...(monthly ? { periodMonth, coverMonths: cover } : {}), date, notes, amount: value, funding: toFunding(funding, value, isOwner) };
+        await post(expense ? `/finance/expenses/${expense.id}` : '/finance/expenses', body, expense ? 'PATCH' : 'POST');
         onSaved();
       }}
     >
@@ -341,42 +457,40 @@ function ExpenseModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
         </Field>
         {categories.error && <p className="mt-1.5 text-xs font-semibold text-rose-700">{categories.error}</p>}
         {adding && (
-          <div className="mt-2 rounded-2xl border border-stone-200 bg-stone-50 p-3">
-            <NewCategory
-              autoFocus
-              onAdded={async (name) => {
+          <div className="mt-2">
+            <CategoryEditor
+              onCancel={() => setAdding(false)}
+              onSaved={async (saved) => {
                 await categories.reload();
-                setCategory(name);
+                setCategory(saved.name);
                 setAdding(false);
               }}
             />
           </div>
         )}
       </div>
-      <Field label={category === 'OTHER' ? t('fin_what_for') : `${t('fin_details')} (${t('fin_optional')})`}>
+      <Field label={isOther ? t('fin_what_for') : `${t('fin_details')} (${t('fin_optional')})`}>
         <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />
       </Field>
       <Field label={`${t('fin_amount')} (${t('fin_etb')})`}>
         <MoneyInput value={amount} onChange={setAmount} placeholder="0" />
       </Field>
-      <FundingSource total={value} value={funding} onChange={setFunding} />
+      <FundingSource total={value} value={funding} onChange={setFunding} alreadyTaken={oldDate === todayKey() ? expense.sources.dailyCash : 0} />
       {monthly && (
         <div className="rounded-2xl border border-stone-200 bg-stone-50 p-3">
-          <div className={cn('grid gap-3', category === 'RENT' && 'sm:grid-cols-2')}>
+          <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t(cover > 1 ? 'fin_first_month' : 'fin_which_month')}>
               <input type="month" required className={inputClass} value={periodMonth} onChange={(e) => setPeriodMonth(e.target.value)} />
             </Field>
-            {category === 'RENT' && (
-              <Field label={t('fin_how_many_months')}>
-                <Select value={coverMonths} onChange={(e) => setCoverMonths(e.target.value)}>
-                  {Array.from({ length: 24 }, (_, i) => (
-                    <option key={i} value={i + 1}>
-                      {i + 1}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            )}
+            <Field label={t('fin_how_many_months')}>
+              <Select value={coverMonths} onChange={(e) => setCoverMonths(e.target.value)}>
+                {Array.from({ length: 24 }, (_, i) => (
+                  <option key={i} value={i + 1}>
+                    {i + 1}
+                  </option>
+                ))}
+              </Select>
+            </Field>
           </div>
           {cover > 1 && periodMonth && (
             <p className="mt-2 text-xs font-semibold text-stone-700">

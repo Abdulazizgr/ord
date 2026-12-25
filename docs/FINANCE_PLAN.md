@@ -134,7 +134,9 @@ The Stock page also gets a **Receive delivery** button that opens the same deliv
    - **Manager:** always daily cash.
    - **Owner:** daily cash, own money, or both. Example: total 12,000, daily cash 4,000, owner 8,000. The two must equal the total.
 5. Rent, electricity and water also ask **which month** they pay for. Rent can cover several months: the amount is divided equally over them in the "with credit" report. All other expenses belong to their payment date.
-6. The owner can add categories.
+6. The owner can add, rename and delete every category, and mark one as a monthly bill. Renaming also renames old expenses. Deleting only removes it from the form.
+7. Expenses can be edited or deleted. The daily cash and the report correct themselves, and the old version stays in the records. Managers can change only what they recorded that day. A closed day must be reopened first.
+8. Raw material purchases cannot be edited in the expense list, because they also change stock and credit. Supplier purchases are cancelled on the supplier's page. Market purchases can be deleted in the list, which also takes the items out of the stock.
 
 **Daily Cash tab**
 
@@ -217,7 +219,7 @@ Stock value is saved at the end of each month, because it cannot be worked out r
 | `PurchaseOrder` | `supplierId` becomes optional; add `dueDate`, `createdByName`, `isTracked`, `cancelledAt`, `cancelReason` |
 | `SupplierPayment` (new) | supplier, optional delivery it was paid for, amount, date, note, recorded by. What each delivery still owes is calculated, not stored |
 | `Expense` | add `kind` (DAILY / BUSINESS), `periodMonth`, `coverMonths`, cancel fields |
-| `ExpenseCategory` (new) | categories added by the owner |
+| `ExpenseCategory` (new) | all expense categories: `name`, `code` (default ones), `isMonthly`, `isActive` |
 | `Employee` (new) | name, job, optional `userId`, monthly salary, active |
 | `PayrollRun` (new) | month (unique), status, approved by |
 | `PayrollItem` (new) | employee, salary at that time, bonus, deduction, advance, net |

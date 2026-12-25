@@ -328,18 +328,19 @@ export function FormModal({
   );
 }
 
-export function ReasonModal({ title, path, onClose, onDone }: { title: string; path: string; onClose: () => void; onDone: (result: any) => void }) {
+export function ReasonModal({ title, path, hint, submitLabel, onClose, onDone }: { title: string; path: string; hint?: string; submitLabel?: string; onClose: () => void; onDone: (result: any) => void }) {
   const { t } = useTranslation();
   const [reason, setReason] = useState('');
   return (
     <FormModal
       danger
       title={title}
-      submitLabel={t('fin_cancel_entry')}
+      submitLabel={submitLabel ?? t('fin_cancel_entry')}
       disabled={!reason.trim()}
       onClose={onClose}
       onSubmit={async () => onDone(await post(path, { reason }))}
     >
+      {hint && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-medium text-amber-900">{hint}</p>}
       <Field label={t('fin_reason')}>
         <input autoFocus className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('fin_reason_ph')} />
       </Field>
@@ -353,6 +354,9 @@ export interface FundingState {
 }
 export const defaultFunding: FundingState = { mode: 'DAILY', daily: '' };
 
+export const fromSources = (s: { dailyCash: number; owner: number }): FundingState =>
+  s.owner === 0 ? defaultFunding : s.dailyCash === 0 ? { mode: 'OWNER', daily: '' } : { mode: 'BOTH', daily: String(s.dailyCash) };
+
 export function toFunding(state: FundingState, total: number, isOwner: boolean) {
   if (!isOwner || state.mode === 'DAILY') return { dailyCash: total, owner: 0 };
   if (state.mode === 'OWNER') return { dailyCash: 0, owner: total };
@@ -361,12 +365,12 @@ export function toFunding(state: FundingState, total: number, isOwner: boolean) 
 }
 
 /** Daily cash, the owner's money, or both. Managers can only use the daily cash. */
-export function FundingSource({ total, value, onChange }: { total: number; value: FundingState; onChange: (v: FundingState) => void }) {
+export function FundingSource({ total, value, onChange, alreadyTaken = 0 }: { total: number; alreadyTaken?: number; value: FundingState; onChange: (v: FundingState) => void }) {
   const { t } = useTranslation();
   const isOwner = useIsOwner();
   const cash = useLoad('/finance/cash');
   const funding = toFunding(value, total, isOwner);
-  const tooMuch = cash.data && funding.dailyCash > cash.data.expected;
+  const tooMuch = cash.data && funding.dailyCash > cash.data.expected + alreadyTaken; // When editing, the old amount goes back first
   return (
     <div className="space-y-2">
       <span className="block text-xs font-bold text-stone-600">{isOwner ? t('fin_source') : t('fin_src_manager')}</span>
