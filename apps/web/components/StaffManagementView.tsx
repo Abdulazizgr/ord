@@ -40,10 +40,14 @@ import {
   Square,
   Loader2,
   Plus,
+  Banknote,
+  Phone,
 } from 'lucide-react';
 import { StaffAvatarUploader, AVATAR_PRESETS } from './StaffAvatarUploader';
 import { Button, Badge, Input, Card, CardGridSkeleton, TopRefreshBar } from '@/components/ui';
 import { useTranslation } from '@/lib/i18n';
+import { EmployeeForm, LoginForm, NO_LOGIN, SalaryForm } from '@/components/staff/StaffForms';
+import { dayKey, fmt, send, toNumber, useDialogBack } from '@/components/finance/shared';
 import { useCenterActiveTab } from '@/lib/useCenterActiveTab';
 import {
   AppRole,
@@ -72,6 +76,11 @@ interface StaffMember {
     ordersWaitered: number;
     shifts: number;
   };
+  // From /employees. Salary details are sent to the owner only.
+  jobTitle?: string | null;
+  phone?: string | null;
+  salary?: number | null;
+  startedOn?: string;
 }
 
 interface ResetRequest {
@@ -98,6 +107,7 @@ const BUILTIN_ROLE_ICONS: Record<string, any> = {
   HEAD_CHEF: ChefHat,
   KITCHEN_STAFF: ChefHat,
   BARISTA: Coffee,
+  EMPLOYEE: Users,
   MAIN_STOREKEEPER: Boxes,
   KITCHEN_STOREKEEPER: Boxes,
 };
@@ -302,8 +312,8 @@ export function StaffManagementView() {
       return;
     }
 
-    if (key === 'OWNER') {
-      setAddRoleError('Owner role is reserved by system');
+    if (key === 'OWNER' || key === NO_LOGIN) {
+      setAddRoleError(`The role "${trimmed}" is reserved by the system`);
       return;
     }
 
@@ -374,7 +384,13 @@ export function StaffManagementView() {
   const [formPin, setFormPin] = useState('');
   const [formPassword, setFormPassword] = useState('');
   const [formAvatar, setFormAvatar] = useState(AVATAR_PRESETS[0]);
+  const [formJob, setFormJob] = useState('');
+  const [formPhone, setFormPhone] = useState('');
+  const [formSalary, setFormSalary] = useState('');
+  const [formStarted, setFormStarted] = useState(dayKey());
   const [formSubmitting, setFormSubmitting] = useState(false);
+  const [payDialog, setPayDialog] = useState<{ kind: 'salary' | 'employee' | 'login'; staff: StaffMember } | null>(null);
+  useDialogBack(payDialog !== null, () => setPayDialog(null));
   const [modalError, setModalError] = useState<string | null>(null);
 
   // Form states: Reset PIN
@@ -393,9 +409,14 @@ export function StaffManagementView() {
     try {
       setLoading(true);
       setError(null);
-      const data = await fetchApi('/users');
-      if (Array.isArray(data)) {
-        setStaffList(data);
+      const [users, employees] = await Promise.all([fetchApi('/users'), fetchApi('/employees')]);
+      if (Array.isArray(users) && Array.isArray(employees)) {
+        const withLogin = users.map((u: StaffMember) => {
+          const pay = employees.find((e: any) => e.userId === u.id);
+          return { ...u, salary: pay?.salary ?? null, startedOn: pay?.startedOn ?? dayKey(u.createdAt) };
+        });
+        const withoutLogin = employees.filter((e: any) => !e.userId).map((e: any) => ({ ...e, role: NO_LOGIN, employeeCode: '', pinCode: '' }));
+        setStaffList([...withLogin, ...withoutLogin]);
       }
     } catch (err: any) {
       console.error('Failed to load users:', err);
@@ -492,6 +513,10 @@ export function StaffManagementView() {
     setFormEmployeeCode('');
     setFormPin(generateRandomPin());
     setFormPassword('');
+    setFormJob('');
+    setFormPhone('');
+    setFormSalary('');
+    setFormStarted(dayKey());
     setFormAvatar(AVATAR_PRESETS[Math.floor(Math.random() * AVATAR_PRESETS.length)]);
     setModalError(null);
     setIsRegisterOpen(true);
@@ -503,10 +528,26 @@ export function StaffManagementView() {
       setModalError('Employee full name is required');
       return;
     }
+    const pay = isOwner && toNumber(formSalary) > 0 ? { salary: toNumber(formSalary), startedOn: formStarted } : isOwner && formRole === NO_LOGIN ? { startedOn: formStarted } : {};
+    if (formRole === NO_LOGIN) {
+      setFormSubmitting(true);
+      setModalError(null);
+      try {
+        await send('/employees', 'POST', { name: formName, jobTitle: formJob, phone: formPhone, ...pay });
+        triggerToast(t('stf_added'));
+        setIsRegisterOpen(false);
+        loadStaff();
+      } catch (err: any) {
+        setModalError(err.message);
+      } finally {
+        setFormSubmitting(false);
+      }
+      return;
+    }
     const isPasswordRole = formRole === 'MANAGER' || formRole === 'OWNER';
     if (isPasswordRole) {
-      if (!formPassword.trim() || formPassword.trim().length < 4) {
-        setModalError('Management password must be at least 4 characters');
+      if (!formPassword.trim() || formPassword.trim().length < 6) {
+        setModalError('Management password must be at least 6 characters');
         return;
       }
     } else if (!formPin.trim() || !/^\d{4,6}$/.test(formPin.trim())) {
@@ -527,6 +568,7 @@ export function StaffManagementView() {
           pinCode: isPasswordRole ? undefined : formPin.trim(),
           password: formPassword.trim() || undefined,
           avatarUrl: formAvatar || undefined,
+          ...pay,
         }),
       });
 
@@ -583,6 +625,10 @@ export function StaffManagementView() {
   };
 
   const handleOpenEdit = (staff: StaffMember) => {
+    if (staff.role === NO_LOGIN) {
+      setPayDialog({ kind: 'employee', staff });
+      return;
+    }
     if (!isOwner && staff.role === 'OWNER') {
       triggerToast('Managers cannot edit Owner profiles.', 'error');
       return;
@@ -639,6 +685,24 @@ export function StaffManagementView() {
     }
 
     const willDisable = staff.isActive;
+    if (staff.role === NO_LOGIN) {
+      setConfirmModal({
+        title: `${t(willDisable ? 'stf_disable' : 'stf_enable')}: ${staff.name}`,
+        description: t(willDisable ? 'stf_disable_hint' : 'stf_enable_hint'),
+        confirmText: t(willDisable ? 'stf_disable' : 'stf_enable'),
+        isDanger: willDisable,
+        onConfirm: async () => {
+          try {
+            await send(`/employees/${staff.id}/toggle-status`, 'PATCH');
+            triggerToast(t('stf_saved'));
+            loadStaff();
+          } catch (err: any) {
+            triggerToast(err.message, 'error');
+          }
+        },
+      });
+      return;
+    }
     setConfirmModal({
       title: willDisable ? 'Disable Staff Member' : 'Enable Staff Member',
       description: willDisable
@@ -666,6 +730,24 @@ export function StaffManagementView() {
   const handleArchiveStaff = (staff: StaffMember) => {
     if (staff.role === 'OWNER') {
       triggerToast('The Owner account cannot be deleted or archived.', 'error');
+      return;
+    }
+    if (staff.role === NO_LOGIN) {
+      setConfirmModal({
+        title: `${t('stf_remove')}: ${staff.name}`,
+        description: t('stf_remove_hint'),
+        confirmText: t('stf_remove'),
+        isDanger: true,
+        onConfirm: async () => {
+          try {
+            const res = await send(`/employees/${staff.id}`, 'DELETE');
+            triggerToast(t(res.removed ? 'stf_removed' : 'stf_kept'));
+            loadStaff();
+          } catch (err: any) {
+            triggerToast(err.message, 'error');
+          }
+        },
+      });
       return;
     }
 
@@ -741,6 +823,8 @@ export function StaffManagementView() {
       };
     }
     switch (norm) {
+      case NO_LOGIN:
+        return { label: t('stf_role'), color: 'bg-stone-100 text-stone-800 border-stone-200', icon: Users };
       case 'OWNER':
         return { label: 'Owner', color: 'bg-stone-100 text-stone-800 border-stone-200', icon: ShieldCheck };
       case 'MANAGER':
@@ -777,7 +861,7 @@ export function StaffManagementView() {
         const q = searchTerm.toLowerCase();
         const matchName = s.name.toLowerCase().includes(q);
         const matchCode = s.employeeCode?.toLowerCase().includes(q);
-        const matchRole = s.role.toLowerCase().includes(q);
+        const matchRole = s.role.toLowerCase().includes(q) || s.jobTitle?.toLowerCase().includes(q);
         return matchName || matchCode || matchRole;
       }
       return true;
@@ -1086,6 +1170,7 @@ export function StaffManagementView() {
                 .filter((r) => isOwner || r.role !== 'OWNER')
                 .filter((r) => r.role !== 'MAIN_STOREKEEPER' && r.role !== 'KITCHEN_STOREKEEPER' && r.role !== 'KITCHEN_STAFF')
                 .map((r) => ({ id: r.role, label: r.label.split(' / ')[0] })),
+              { id: NO_LOGIN, label: t('stf_role') },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -1151,9 +1236,11 @@ export function StaffManagementView() {
                           {staff.name}
                         </h2>
                         <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-200">
-                            {staff.employeeCode || 'EMP-???'}
-                          </span>
+                          {staff.role !== NO_LOGIN && (
+                            <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-200">
+                              {staff.employeeCode || 'EMP-???'}
+                            </span>
+                          )}
                           <span className={`inline-flex items-center gap-1 text-[9px] font-bold uppercase px-2 py-0.5 rounded-md border ${roleInfo.color}`}>
                             <RoleIcon className="w-2.5 h-2.5" />
                             <span>{roleInfo.label}</span>
@@ -1191,7 +1278,21 @@ export function StaffManagementView() {
                   </div>
 
                   {/* Auth Credential Box (Password-only for Manager/Owner, PIN for terminal staff) */}
-                  {staff.role === 'OWNER' || staff.role === 'MANAGER' || staff.role === 'MAIN_STOREKEEPER' ? (
+                  {staff.role === NO_LOGIN ? (
+                    <div className="mt-3.5 min-h-[62px] p-3 bg-stone-50 rounded-2xl border border-stone-200/80 text-xs">
+                      <p className="font-bold text-stone-900">{staff.jobTitle || t('stf_no_login')}</p>
+                      <p className="mt-1 flex items-center gap-1.5 text-stone-600">
+                        {staff.phone ? (
+                          <>
+                            <Phone aria-hidden className="w-3 h-3" />
+                            {staff.phone}
+                          </>
+                        ) : (
+                          staff.jobTitle && t('stf_no_login')
+                        )}
+                      </p>
+                    </div>
+                  ) : staff.role === 'OWNER' || staff.role === 'MANAGER' || staff.role === 'MAIN_STOREKEEPER' ? (
                     <div className="mt-3.5 p-3 bg-stone-50 rounded-2xl border border-stone-200/80 flex items-center justify-between">
                       <div>
                         <div className="text-[10px] font-bold text-stone-500 uppercase tracking-wider flex items-center gap-1">
@@ -1239,9 +1340,36 @@ export function StaffManagementView() {
                   )}
                 </div>
 
+                {/* Salary: the server sends it to the owner only */}
+                {isOwner && staff.role !== 'OWNER' && (
+                  <div className="mt-3 flex min-h-[36px] items-center justify-between gap-2 px-1 text-xs">
+                    <span className="min-w-0 text-stone-600">
+                      {staff.salary ? t('stf_salary') : t('stf_not_set')}
+                      {!!staff.salary && <span className="block text-sm font-bold tabular-nums text-stone-900">{fmt(staff.salary)} {t('fin_etb')}</span>}
+                    </span>
+                    <button
+                      onClick={() => setPayDialog({ kind: 'salary', staff })}
+                      aria-label={`${t(staff.salary ? 'stf_change_salary' : 'stf_set_salary')}: ${staff.name}`}
+                      className="shrink-0 min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl text-xs font-bold text-emerald-800 hover:bg-emerald-50 transition flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    >
+                      <Banknote aria-hidden className="w-3.5 h-3.5" />
+                      {t(staff.salary ? 'stf_change_salary' : 'stf_set_salary')}
+                    </button>
+                  </div>
+                )}
+
                 {/* Bottom Card Actions */}
-                <div className="mt-4 pt-3 border-t border-stone-200/80 flex items-center justify-between gap-1.5">
-                  {!(staff.role === 'OWNER' || staff.role === 'MANAGER' || staff.role === 'MAIN_STOREKEEPER') && (
+                <div className="mt-3 pt-3 border-t border-stone-200/80 flex items-center justify-between gap-1.5">
+                  {staff.role === NO_LOGIN && staff.isActive && (
+                    <button
+                      onClick={() => setPayDialog({ kind: 'login', staff })}
+                      className="flex-1 py-1.5 px-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <KeyRound className="w-3 h-3 text-emerald-700" />
+                      <span>{t('stf_give_login')}</span>
+                    </button>
+                  )}
+                  {!['OWNER', 'MANAGER', 'MAIN_STOREKEEPER', NO_LOGIN].includes(staff.role) && (
                     <button
                       onClick={() => handleOpenResetPin(staff)}
                       className="flex-1 py-1.5 px-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
@@ -1590,7 +1718,7 @@ export function StaffManagementView() {
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   required
-                  className="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs text-stone-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                  className="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-base sm:text-xs text-stone-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
                 />
               </div>
 
@@ -1602,43 +1730,72 @@ export function StaffManagementView() {
                   <select
                     value={formRole}
                     onChange={(e) => setFormRole(e.target.value)}
-                    className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2.5 text-xs font-bold text-stone-900 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2.5 text-base sm:text-xs font-bold text-stone-900 focus:outline-none focus:border-emerald-600 cursor-pointer"
                   >
                     {availableRoleOptions.map((r) => (
                       <option key={r.role} value={r.role}>
                         {r.label}
                       </option>
                     ))}
+                    <option value={NO_LOGIN}>{t('stf_role')}</option>
                   </select>
                 </div>
 
-                <div>
-                  <label className="flex items-center min-h-[20px] text-xs font-bold text-stone-700 mb-1">
-                    {t('staff_emp_code_opt', 'Employee Code (Optional)')}
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Auto (e.g. EMP-010)"
-                    value={formEmployeeCode}
-                    onChange={(e) => setFormEmployeeCode(e.target.value)}
-                    className="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs text-stone-900 focus:outline-none focus:border-emerald-600 uppercase"
-                  />
-                </div>
+                {formRole === NO_LOGIN ? (
+                  <div>
+                    <label htmlFor="staff-job" className="flex items-center min-h-[20px] text-xs font-bold text-stone-700 mb-1">
+                      {t('stf_job')}
+                    </label>
+                    <input id="staff-job" type="text" maxLength={80} placeholder={t('stf_job_ph')} value={formJob} onChange={(e) => setFormJob(e.target.value)} className="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-base sm:text-xs text-stone-900 focus:outline-none focus:border-emerald-600" />
+                  </div>
+                ) : (
+                  <div>
+                    <label className="flex items-center min-h-[20px] text-xs font-bold text-stone-700 mb-1">
+                      {t('staff_emp_code_opt', 'Employee Code (Optional)')}
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Auto (e.g. EMP-010)"
+                      value={formEmployeeCode}
+                      onChange={(e) => setFormEmployeeCode(e.target.value)}
+                      className="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-base sm:text-xs text-stone-900 focus:outline-none focus:border-emerald-600 uppercase"
+                    />
+                  </div>
+                )}
               </div>
 
-              {formRole === 'MANAGER' || formRole === 'OWNER' ? (
+              {isOwner && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div>
+                    <label htmlFor="staff-salary" className="block text-xs font-bold text-stone-700 mb-1">{t('stf_salary_opt')}</label>
+                    <input id="staff-salary" type="number" inputMode="decimal" min="0" step="0.01" value={formSalary} onChange={(e) => setFormSalary(e.target.value)} className="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-base sm:text-xs text-stone-900 focus:outline-none focus:border-emerald-600" />
+                  </div>
+                  <div>
+                    <label htmlFor="staff-started" className="block text-xs font-bold text-stone-700 mb-1">{t('stf_started')}</label>
+                    <input id="staff-started" type="date" required value={formStarted} onChange={(e) => setFormStarted(e.target.value)} className="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-base sm:text-xs text-stone-900 focus:outline-none focus:border-emerald-600" />
+                  </div>
+                </div>
+              )}
+
+              {formRole === NO_LOGIN ? (
+                <div>
+                  <label htmlFor="staff-phone" className="block text-xs font-bold text-stone-700 mb-1">{t('stf_phone')}</label>
+                  <input id="staff-phone" type="tel" maxLength={40} value={formPhone} onChange={(e) => setFormPhone(e.target.value)} className="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-base sm:text-xs text-stone-900 focus:outline-none focus:border-emerald-600" />
+                  <p className="mt-2 text-xs text-stone-600">{t('stf_no_login_hint')}</p>
+                </div>
+              ) : formRole === 'MANAGER' || formRole === 'OWNER' ? (
                 <div>
                   <label className="block text-xs font-bold text-stone-700 mb-1">
                     {t('login_password', 'Management Password')} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="password"
-                    placeholder="Enter password (min 4 characters)"
+                    placeholder="Enter password (min 6 characters)"
                     value={formPassword}
                     onChange={(e) => setFormPassword(e.target.value)}
                     required
-                    minLength={4}
-                    className="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs text-stone-900 focus:outline-none focus:border-emerald-600"
+                    minLength={6}
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-base sm:text-xs text-stone-900 focus:outline-none focus:border-emerald-600"
                   />
                 </div>
               ) : (
@@ -1669,12 +1826,14 @@ export function StaffManagementView() {
               )}
 
               {/* Custom Staff Photo & Avatar Uploader */}
-              <StaffAvatarUploader
-                value={formAvatar}
-                onChange={setFormAvatar}
-                staffName={formName}
-                label="Staff Profile Photo / Avatar"
-              />
+              {formRole !== NO_LOGIN && (
+                <StaffAvatarUploader
+                  value={formAvatar}
+                  onChange={setFormAvatar}
+                  staffName={formName}
+                  label="Staff Profile Photo / Avatar"
+                />
+              )}
 
               <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-stone-200">
                 <button
@@ -1695,6 +1854,39 @@ export function StaffManagementView() {
             </form>
           </div>
         </div>
+      )}
+
+      {payDialog?.kind === 'salary' && (
+        <SalaryForm
+          person={payDialog.staff.role === NO_LOGIN ? { ...payDialog.staff, employeeId: payDialog.staff.id } : { ...payDialog.staff, userId: payDialog.staff.id }}
+          onClose={() => setPayDialog(null)}
+          onSaved={() => {
+            triggerToast(t('stf_salary_saved'));
+            loadStaff();
+          }}
+        />
+      )}
+      {payDialog?.kind === 'employee' && (
+        <EmployeeForm
+          person={payDialog.staff}
+          onClose={() => setPayDialog(null)}
+          onSaved={() => {
+            triggerToast(t('stf_saved'));
+            loadStaff();
+          }}
+        />
+      )}
+      {payDialog?.kind === 'login' && (
+        <LoginForm
+          person={payDialog.staff}
+          roles={availableRoleOptions}
+          newPin={generateRandomPin}
+          onClose={() => setPayDialog(null)}
+          onSaved={() => {
+            triggerToast(t('stf_login_given'));
+            loadStaff();
+          }}
+        />
       )}
 
       {/* ================= MODAL: RESET PIN ================= */}

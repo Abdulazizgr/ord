@@ -5,6 +5,7 @@ import { X, Boxes, Tag, DollarSign, Sliders, Layers, Hash, Check, Plus, Edit3, T
 import { fetchApi } from '@/lib/api';
 import { useTranslation } from '@/lib/i18n';
 import { useModalBackHandler } from '@/lib/useModalBackHandler';
+import type { PurchaseStart } from '@/components/suppliers/PurchaseForm';
 
 interface StockItemModalProps {
   isOpen: boolean;
@@ -12,6 +13,10 @@ interface StockItemModalProps {
   item: any | null; // null for Create, item object for Edit
   units: any[];
   onSaved: () => void;
+  /** Only the owner and manager may enter a starting quantity */
+  canStartWithStock?: boolean;
+  /** Opens the purchase form for a new item that was bought now */
+  onBought?: (start: PurchaseStart) => void;
 }
 
 const CATEGORIES = [
@@ -27,7 +32,7 @@ const CATEGORIES = [
   'Packaging & Supplies',
 ];
 
-export function StockItemModal({ isOpen, onClose, item, units, onSaved }: StockItemModalProps) {
+export function StockItemModal({ isOpen, onClose, item, units, onSaved, canStartWithStock, onBought }: StockItemModalProps) {
   const { t, lang } = useTranslation();
   const isEditing = Boolean(item);
   useModalBackHandler(isOpen, onClose);
@@ -77,6 +82,7 @@ export function StockItemModal({ isOpen, onClose, item, units, onSaved }: StockI
   const [reorderThresholdKitchen, setReorderThresholdKitchen] = useState('200');
   const [initialMainStock, setInitialMainStock] = useState('0');
   const [initialKitchenStock, setInitialKitchenStock] = useState('0');
+  const [startFrom, setStartFrom] = useState<'' | 'HAVE' | 'BOUGHT'>('');
   const [isCountable, setIsCountable] = useState(true);
 
   const [submitting, setSubmitting] = useState(false);
@@ -112,6 +118,7 @@ export function StockItemModal({ isOpen, onClose, item, units, onSaved }: StockI
       setReorderThresholdKitchen('200');
       setInitialMainStock('0');
       setInitialKitchenStock('0');
+      setStartFrom('');
     }
     setError(null);
   }, [item, units, isOpen]);
@@ -119,6 +126,11 @@ export function StockItemModal({ isOpen, onClose, item, units, onSaved }: StockI
   if (!isOpen) return null;
 
   const selectedUnit = units.find((u) => u.id === baseUnitId) || units[0];
+
+  const mainStart = parseFloat(initialMainStock) || 0;
+  const kitchenStart = parseFloat(initialKitchenStock) || 0;
+  const hasStart = !isEditing && !!canStartWithStock && (mainStart > 0 || kitchenStart > 0);
+  const boughtNow = hasStart && startFrom === 'BOUGHT';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,6 +145,15 @@ export function StockItemModal({ isOpen, onClose, item, units, onSaved }: StockI
     }
     if (!baseUnitId) {
       setError('Please select a measurement unit');
+      return;
+    }
+
+    if (hasStart && !startFrom) {
+      setError(t('stk_start_q'));
+      return;
+    }
+    if (boughtNow && mainStart > 0 && kitchenStart > 0) {
+      setError(t('stk_one_store'));
       return;
     }
 
@@ -167,8 +188,9 @@ export function StockItemModal({ isOpen, onClose, item, units, onSaved }: StockI
             currentCostPerBaseUnit: costNum,
             reorderThresholdMain: parseFloat(reorderThresholdMain) || 0,
             reorderThresholdKitchen: parseFloat(reorderThresholdKitchen) || 0,
-            initialMainStock: parseFloat(initialMainStock) || 0,
-            initialKitchenStock: parseFloat(initialKitchenStock) || 0,
+            // A quantity bought now is added by the purchase, together with its expense
+            initialMainStock: hasStart && !boughtNow ? mainStart : 0,
+            initialKitchenStock: hasStart && !boughtNow ? kitchenStart : 0,
           }),
         });
         savedId = created?.id;
@@ -183,6 +205,15 @@ export function StockItemModal({ isOpen, onClose, item, units, onSaved }: StockI
 
       onSaved();
       onClose();
+      if (boughtNow && savedId) {
+        // 1.00 is only the starting value of the cost field, not a price somebody entered
+        const start: PurchaseStart = {
+          store: mainStart > 0 ? 'MAIN_STORE' : 'KITCHEN_STORE',
+          line: { itemId: savedId, unitId: baseUnitId, quantity: String(mainStart || kitchenStart), price: costNum > 0 && costPerUnit !== '1.00' ? String(costNum) : '' },
+        };
+        // This dialog first takes its own step out of the browser history, which would close a dialog opened now
+        setTimeout(() => onBought?.(start), 200);
+      }
     } catch (err: any) {
       setError(err.message || 'Failed to save stock item');
     } finally {
@@ -515,7 +546,7 @@ export function StockItemModal({ isOpen, onClose, item, units, onSaved }: StockI
           </div>
 
           {/* Initial Opening Stock (Create mode only) */}
-          {!isEditing && (
+          {!isEditing && canStartWithStock && (
             <div className="p-3.5 bg-emerald-50/50 border border-emerald-200/70 rounded-2xl space-y-3">
               <div className="flex items-center justify-between">
                 <div className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
@@ -555,6 +586,28 @@ export function StockItemModal({ isOpen, onClose, item, units, onSaved }: StockI
                   </div>
                 </div>
               </div>
+              {hasStart && (
+                <fieldset className="border-t border-emerald-200/70 pt-3">
+                  <legend className="sr-only">{t('stk_start_q')}</legend>
+                  <p className="mb-2 text-xs font-bold text-stone-900">{t('stk_start_q')}</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {([['HAVE', 'stk_start_have'], ['BOUGHT', 'stk_start_bought']] as const).map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={startFrom === value}
+                        onClick={() => setStartFrom(value)}
+                        className={`min-h-[44px] cursor-pointer rounded-xl border px-3 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                          startFrom === value ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50'
+                        }`}
+                      >
+                        {t(label)}
+                      </button>
+                    ))}
+                  </div>
+                  {startFrom && <p className="mt-2 text-[11px] font-medium text-stone-600">{t(startFrom === 'HAVE' ? 'stk_start_have_hint' : 'stk_start_bought_hint')}</p>}
+                </fieldset>
+              )}
             </div>
           )}
 
@@ -592,7 +645,7 @@ export function StockItemModal({ isOpen, onClose, item, units, onSaved }: StockI
               className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Check className="w-4 h-4 stroke-[3]" />
-              <span>{submitting ? (lang === 'am' ? 'በማስቀመጥ ላይ...' : 'Saving...') : isEditing ? t('stock_update_button', 'Update Stock Item') : t('stock_create_button', 'Create Stock Item')}</span>
+              <span>{submitting ? (lang === 'am' ? 'በማስቀመጥ ላይ...' : 'Saving...') : isEditing ? t('stock_update_button', 'Update Stock Item') : boughtNow ? t('stk_create_buy') : t('stock_create_button', 'Create Stock Item')}</span>
             </button>
           </div>
         </form>

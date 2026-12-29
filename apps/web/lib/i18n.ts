@@ -1,11 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { financeAm, financeEn } from './i18n-finance';
 
 export type Language = 'en' | 'am';
 
 export const translations: Record<Language, Record<string, string>> = {
   en: {
+    ...financeEn,
     // Nav items
     nav_profit: 'Profit',
     nav_staff: 'Staff',
@@ -563,6 +565,7 @@ export const translations: Record<Language, Record<string, string>> = {
     stock_deleted_toast: 'Stock item removed.',
   },
   am: {
+    ...financeAm,
     // Nav items
     nav_profit: 'ትርፍ',
     nav_staff: 'ሰራተኞች',

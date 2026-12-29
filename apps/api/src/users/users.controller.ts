@@ -11,11 +11,15 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { EmployeesService, PayInput } from './employees.service';
 import { UsersService, CreateUserDto, UpdateUserDto } from './users.service';
 
 @Controller('users')
 export class UsersController {
-  constructor(private usersService: UsersService) {}
+  constructor(
+    private usersService: UsersService,
+    private employeesService: EmployeesService,
+  ) {}
 
   // List all users for Owner / Manager
   @UseGuards(AuthGuard('jwt'))
@@ -30,11 +34,15 @@ export class UsersController {
   // Register new staff member (No email/phone required)
   @UseGuards(AuthGuard('jwt'))
   @Post()
-  async createUser(@Req() req: any, @Body() dto: CreateUserDto) {
+  async createUser(@Req() req: any, @Body() dto: CreateUserDto & PayInput) {
     if (req.user.role !== 'OWNER' && req.user.role !== 'MANAGER') {
       throw new ForbiddenException('Only Owner and General Manager can register staff');
     }
-    return this.usersService.createUser(dto, req.user.id);
+    // Checked first, so a wrong salary does not leave a half-saved person
+    const pay = this.employeesService.parsePay(dto, req.user);
+    const user = await this.usersService.createUser(dto, req.user.id);
+    if (pay.monthlySalary) await this.employeesService.setPay({ userId: user.id }, dto, req.user);
+    return user;
   }
 
   // Get system-wide role permissions (available for all authenticated terminals to sync)

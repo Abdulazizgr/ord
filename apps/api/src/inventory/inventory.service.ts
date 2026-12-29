@@ -1610,9 +1610,10 @@ export class InventoryService implements OnModuleInit {
           t.qty,
           trimmedReason,
           LocationType.KITCHEN_STORE,
+          true,
         );
         submittedCount += 1;
-        if (res?.status === 'PENDING_APPROVAL') pendingApproval = true;
+        if (res?.status === 'PENDING') pendingApproval = true;
       } catch (err: any) {
         skipped.push(`${t.name}: ${err?.message || 'insufficient kitchen stock'}`);
       }
@@ -1645,6 +1646,7 @@ export class InventoryService implements OnModuleInit {
     quantity: number,
     reason: string,
     requestedLocationType?: LocationType,
+    isDish = false,
   ) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('Submitting user not found');
@@ -1677,7 +1679,7 @@ export class InventoryService implements OnModuleInit {
 
     // Owner submissions are auto-confirmed immediately; Manager requires Owner; Head Chef / Storekeepers require Manager (or Owner)
     if (user.role === 'OWNER') {
-      const txn = await this.executeRecordWastage(user.id, ingredientId, quantity, reason, locationType);
+      const txn = await this.executeRecordWastage(user.id, ingredientId, quantity, reason, locationType, isDish);
       return { status: 'APPROVED', transaction: txn };
     }
 
@@ -1697,6 +1699,7 @@ export class InventoryService implements OnModuleInit {
           quantity,
           locationType,
           reason,
+          isDish,
           requestedById: user.id,
           requestedByName: user.name,
           requestedByRole: user.role,
@@ -1781,6 +1784,7 @@ export class InventoryService implements OnModuleInit {
       Number(val.quantity),
       val.reason || 'Confirmed wastage',
       (val.locationType as LocationType) || LocationType.KITCHEN_STORE,
+      val.isDish === true,
     );
 
     await this.prisma.auditLog.update({
@@ -1846,6 +1850,8 @@ export class InventoryService implements OnModuleInit {
     quantity: number,
     reason: string,
     locationType: LocationType = LocationType.KITCHEN_STORE,
+    /** A burned dish reduces food profit. Damaged raw material shows only in Finance. */
+    isDish = false,
   ) {
     const store = await this.prisma.inventoryLocation.findUnique({
       where: { type: locationType },
@@ -1897,6 +1903,7 @@ export class InventoryService implements OnModuleInit {
           unitCost,
           totalCost,
           reason,
+          isDish,
           userId: resolvedUserId,
         },
       });
@@ -2046,12 +2053,19 @@ export class InventoryService implements OnModuleInit {
     }
     const actorRole = options?.actorRole || user.role;
 
-    if (actorRole === 'HEAD_CHEF' && deltaQuantity !== undefined && Number(deltaQuantity) > 0) {
+    const adding = deltaQuantity !== undefined && Number(deltaQuantity) > 0;
+    if (adding && (actorRole === 'HEAD_CHEF' || actorRole === 'KITCHEN_STOREKEEPER')) {
       return this.createStockAddRequest(
         user.id,
         [{ ingredientId, quantity: Number(deltaQuantity) }],
         trimmedReason,
       );
+    }
+
+    // New stock was paid for, so it is recorded as a purchase (../finance/purchases.service.ts), which also saves the expense
+    if (adding) throw new BadRequestException('Add new stock as a purchase, with its price.');
+    if (actorRole !== 'OWNER' && actorRole !== 'MANAGER') {
+      throw new ForbiddenException('Only the owner or manager can correct a stock count.');
     }
 
     const result = await this.prisma.$transaction(async (tx) => {
