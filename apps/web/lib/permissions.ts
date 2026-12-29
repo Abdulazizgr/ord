@@ -19,8 +19,7 @@ export type AppPage =
   | 'pos'
   | 'kds'
   | 'barista'
-  | 'waiter'
-  | 'finance';
+  | 'waiter';
 
 export type AppCapability =
   | 'cancel_orders'
@@ -153,9 +152,8 @@ export function canRoleAccessPage(role: string | undefined, page: AppPage): bool
   if (!role) return false;
   const normRole = role.toUpperCase();
   if (normRole === 'OWNER') return true;
-  // Money pages are fixed, matching the rules on the server, and cannot be changed in Staff
+  // Profit is for the owner only, matching the rule on the server, and cannot be changed in Staff
   if (page === 'profit') return false;
-  if (page === 'finance') return normRole === 'MANAGER';
   const perms = getRolePermissions();
   const config = perms[normRole];
   if (!config) return false;

@@ -13,7 +13,6 @@ import {
   Trash2,
   Sparkles,
   X,
-  Wallet,
 } from 'lucide-react';
 import {
   NotificationItem,
@@ -84,8 +83,6 @@ export function NotificationCenter() {
       case 'TRANSFER_ALERT':
       case 'CHEF_STOCK_REQUEST':
         return <Boxes className="w-4 h-4 text-purple-600" />;
-      case 'MONEY_OUT':
-        return <Wallet className="w-4 h-4 text-emerald-700" />;
       default:
         return <Bell className="w-4 h-4 text-stone-600" />;
     }

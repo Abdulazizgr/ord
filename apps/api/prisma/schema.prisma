@@ -405,7 +405,9 @@ model Payment {
 }
 
 // ---------------------------------------------------------------------------
-// Finance: see docs/FINANCE_PLAN.md
+// Finance records. The finance pages were removed and nothing writes to these tables any more.
+// They stay here because deploying runs `prisma db push --accept-data-loss`, which deletes
+// every table, with its data, that is missing from this file.
 // ---------------------------------------------------------------------------
 
 enum MoneySource {

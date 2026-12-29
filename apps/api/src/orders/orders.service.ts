@@ -1,4 +1,4 @@
-import { timeframeRange } from '../finance/finance.util';
+import { timeframeRange } from '../common/dates';
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { EventsGateway } from '../events/events.gateway';

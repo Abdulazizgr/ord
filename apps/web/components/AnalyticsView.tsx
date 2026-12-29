@@ -387,14 +387,14 @@ export function AnalyticsView() {
 
               <div className="bg-white border border-stone-200/90 rounded-3xl p-4 sm:p-5 shadow-xs flex items-center justify-between">
                 <div>
-                  <div className="text-[11px] font-bold text-stone-500 uppercase tracking-wider">Expenses</div>
+                  <div className="text-[11px] font-bold text-stone-500 uppercase tracking-wider">Wastage</div>
                   <div className="text-lg font-black text-rose-600 mt-0.5 tabular-nums">
-                    {(kpis.expenses ?? 0).toFixed(2)}{' '}
+                    {(kpis.wastageCost ?? 0).toFixed(2)}{' '}
                     <span className="text-xs font-bold text-stone-500">ETB</span>
                   </div>
                 </div>
                 <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-                  {timeframe === 'day' || timeframe === 'week' ? 'From daily cash' : 'All, with credit'}
+                  Deducted from profit
                 </span>
               </div>
 

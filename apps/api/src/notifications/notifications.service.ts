@@ -13,8 +13,7 @@ export interface RoleNotificationPayload {
     | 'BEU_ORDER'
     | 'CHEF_STOCK_REQUEST'
     | 'WASTAGE_REQUEST'
-    | 'COOKING_WASTE'
-    | 'MONEY_OUT';
+    | 'COOKING_WASTE';
   title: string;
   message: string;
   url?: string;

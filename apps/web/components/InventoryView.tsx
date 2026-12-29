@@ -7,7 +7,6 @@ import { canRolePerformAction } from '@/lib/permissions';
 import { fetchApi } from '@/lib/api';
 import { RecipeEditorModal } from '@/components/RecipeEditorModal';
 import { StockItemModal } from '@/components/StockItemModal';
-import { DeliveryModal } from '@/components/finance/DeliveryModal';
 import {
   Boxes,
   ArrowRightLeft,
@@ -22,7 +21,6 @@ import {
   Loader2,
   FileSpreadsheet,
   PlusCircle,
-  Truck,
   Edit3,
   DollarSign,
   X,
@@ -135,8 +133,6 @@ export function InventoryView() {
     if (!targetId) return;
     router.push(`/inventory/recipes/${targetId}`);
   };
-
-  const [deliveryOpen, setDeliveryOpen] = useState(false);
 
   // Quick Stock Adjustment Modal State (Add or Adjust/Edit counted balance)
   const [adjustModalOpen, setAdjustModalOpen] = useState(false);
@@ -945,7 +941,7 @@ export function InventoryView() {
                       <button
                         onClick={() => handleOpenAdjust(item, 'MAIN_STORE', 'ADD')}
                         className="flex-1 py-2 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 border border-emerald-500/30 rounded-xl transition cursor-pointer flex items-center justify-center"
-                        title="Correct the Main Store count (use Receive delivery for purchases)"
+                        title="Add stock to Main Store"
                       >
                         <Plus className="w-4 h-4 stroke-[2.5]" />
                       </button>
@@ -1055,15 +1051,6 @@ export function InventoryView() {
               {isHeadChefOnly ? t('inv_kitchen_store', 'Kitchen Pantry Stock') : t('inv_title', 'Inventory & Stock')}
             </h2>
           </div>
-          {isOwnerOrManager && (
-            <button
-              onClick={() => setDeliveryOpen(true)}
-              className="ml-auto lg:ml-3 h-9 px-3.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black transition cursor-pointer flex items-center gap-1.5 shadow-xs"
-            >
-              <Truck className="w-4 h-4" />
-              <span>{t('fin_receive')}</span>
-            </button>
-          )}
         </div>
 
         {/* Tab Controls (Auto-centered on selection) */}
@@ -3259,16 +3246,6 @@ export function InventoryView() {
           );
         })()}
       </div>
-      )}
-
-      {deliveryOpen && (
-        <DeliveryModal
-          onClose={() => setDeliveryOpen(false)}
-          onSaved={() => {
-            showToast(t('fin_receive_saved'), 'success');
-            loadData();
-          }}
-        />
       )}
 
       {/* QUICK STOCK ADJUSTMENT MODAL (Add stock or Edit counted stock balance) */}

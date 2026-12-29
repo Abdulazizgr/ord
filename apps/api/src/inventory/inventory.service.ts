@@ -1983,8 +1983,6 @@ export class InventoryService implements OnModuleInit {
     };
   }
 
-  // Suppliers and purchases live in ../finance/suppliers.service.ts
-
   // 11. Recipe Builder / Update Recipe Ingredients
   async updateRecipe(menuItemId: string, yieldPortions: number, ingredientsList: { ingredientId: string; quantity: number; unitId: string }[]) {
     return await this.prisma.$transaction(async (tx) => {

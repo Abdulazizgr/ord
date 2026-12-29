@@ -1,20 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { OrderStatus } from '@cafe/shared-types';
-import { ReportsService, SOLD, costSelect, orderSales, portionCost } from '../finance/reports.service';
-import { dateKey, timeframeRange, toAddis } from '../finance/finance.util';
+import { dateKey, timeframeRange, toAddis } from '../common/dates';
+import { SOLD, costSelect, orderSales, portionCost } from './sales';
 
 @Injectable()
 export class AnalyticsService {
-  constructor(
-    private prisma: PrismaService,
-    private reports: ReportsService,
-  ) {}
+  constructor(private prisma: PrismaService) {}
 
   async getExecutiveDashboard(timeframe: 'day' | 'week' | 'month' | 'year' = 'day') {
     const now = new Date();
-    const range = timeframeRange(timeframe, now);
-    const startDate = range.start;
+    const startDate = timeframeRange(timeframe, now).start;
 
     // 1. Sales & Revenue
     const completedOrders = await this.prisma.order.findMany({
@@ -40,7 +36,7 @@ export class AnalyticsService {
 
     const totalRevenue = completedOrders.reduce((sum, o) => sum + orderSales(o), 0);
 
-    // 2. Food cost of the dishes sold (analysis only: the goods were an expense when bought)
+    // 2. Food cost of the dishes sold
     let totalCogs = 0;
     for (const order of completedOrders) {
       for (const item of order.items) totalCogs += portionCost(item) * (item.quantity || 1);
@@ -58,12 +54,9 @@ export class AnalyticsService {
       0,
     );
 
-    // 4. Costs. Day and week follow the daily cash; month and year use every purchase, expense and salary.
-    const totalExpenses = await this.reports.dashboardCosts(timeframe, range);
-
-    // 5. Net profit
+    // 4. Net profit: sales minus food cost and wastage. Rent, salaries and other bills are not recorded.
     const grossProfit = totalRevenue - totalCogs;
-    const netProfit = totalRevenue - totalExpenses;
+    const netProfit = grossProfit - totalWastageCost;
     const netMarginPercent = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
     const grossMarginPercent = totalRevenue > 0 ? (grossProfit / totalRevenue) * 100 : 0;
 
@@ -264,7 +257,6 @@ export class AnalyticsService {
             : 0,
         cogs: Number(totalCogs.toFixed(2)),
         wastageCost: Number(totalWastageCost.toFixed(2)),
-        expenses: Number(totalExpenses.toFixed(2)),
         grossProfit: Number(grossProfit.toFixed(2)),
         grossMarginPercent: Number(grossMarginPercent.toFixed(1)),
         netProfit: Number(netProfit.toFixed(2)),

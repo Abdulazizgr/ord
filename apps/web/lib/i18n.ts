@@ -1,13 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { financeAm, financeEn } from '@/lib/i18n-finance';
 
 export type Language = 'en' | 'am';
 
 export const translations: Record<Language, Record<string, string>> = {
   en: {
-    ...financeEn,
     // Nav items
     nav_profit: 'Profit',
     nav_staff: 'Staff',
@@ -211,7 +209,6 @@ export const translations: Record<Language, Record<string, string>> = {
     stock_update_button: 'Update Stock Item',
     stock_create_button: 'Create Stock Item',
 
-    // Purchase Order Modal
     po_qty: 'Qty:',
 
     // Recipe Editor Modal
@@ -404,7 +401,6 @@ export const translations: Record<Language, Record<string, string>> = {
     inv_wastage: 'Wastage',
     inv_ledger: 'Ledger',
     inv_recipes: 'Recipes',
-    inv_suppliers: 'Suppliers',
     inv_quick_adjust: 'Adjust Stock',
     inv_transfer_dispatch: 'Dispatch Transfer',
     inv_transfer_receive: 'Receive Transfer',
@@ -458,8 +454,8 @@ export const translations: Record<Language, Record<string, string>> = {
     profit_analytics: 'Financial Analytics',
     profit_studio: 'Products Studio',
     profit_total_revenue: 'Total Revenue',
-    profit_net_profit: 'Net Profit',
-    profit_cogs: 'Food Cost (analysis)',
+    profit_net_profit: 'Estimated Net Profit',
+    profit_cogs: 'Food Cost',
     profit_total_orders: 'Total Orders',
     profit_available_tables: 'Available Tables',
     profit_export_csv: 'Export CSV',
@@ -515,7 +511,6 @@ export const translations: Record<Language, Record<string, string>> = {
     inv_deliver_batch_title: 'Deliver Batch to Kitchen',
     inv_cutoffs_title: 'Low-Stock Alert Cutoffs',
     inv_reject_delivery_title: 'Reject Delivery',
-    inv_register_supplier_title: 'Register New Supplier',
     inv_adjust_balance_title: 'Adjust Stock Balance',
     staff_register_title: 'Register Staff Member',
     staff_reset_pin_title: 'Reset Staff PIN',
@@ -538,7 +533,7 @@ export const translations: Record<Language, Record<string, string>> = {
     staff_update_pin: 'Update PIN',
     staff_mgr_pw_opt: 'Management Password (Optional)',
     staff_role_label: 'Role',
-    inv_add_stock_title: 'Correct Stock Count (Add)',
+    inv_add_stock_title: 'Add Stock Amount',
     inv_main_store_bulk: 'Main Store (Bulk)',
     inv_kitchen_store_floor: 'Kitchen Store (Production floor)',
     inv_qty_to_add: 'Quantity to Add',
@@ -555,10 +550,6 @@ export const translations: Record<Language, Record<string, string>> = {
     inv_reject_reason_prompt: 'Enter the reason for rejecting this delivery (damaged, quantity mismatch):',
     inv_reject_confirm_btn: 'Confirm Rejection',
     inv_rejecting: 'Rejecting...',
-    inv_sup_name_req: 'Supplier / Vendor Name *',
-    inv_sup_contact: 'Contact Person',
-    inv_sup_phone: 'Phone Number',
-    inv_sup_email_opt: 'Email (Optional)',
     prod_add_title: 'Add New Menu Product',
     prod_edit_title: 'Edit Product',
     prod_name_label: 'Product Name (English / Amharic)',
@@ -570,15 +561,8 @@ export const translations: Record<Language, Record<string, string>> = {
     stock_delete_desc: 'This will remove the item from your active stock catalog while keeping past ledger history.',
     stock_delete_btn: 'Delete Stock',
     stock_deleted_toast: 'Stock item removed.',
-    sup_edit_title: 'Edit Supplier',
-    sup_delete_title: 'Delete Supplier?',
-    sup_delete_desc: 'This will remove the supplier record if it has no recorded deliveries.',
-    sup_delete_btn: 'Delete Supplier',
-    sup_deleted_toast: 'Supplier deleted.',
-    sup_updated_toast: 'Supplier updated.',
   },
   am: {
-    ...financeAm,
     // Nav items
     nav_profit: 'ትርፍ',
     nav_staff: 'ሰራተኞች',
@@ -782,7 +766,6 @@ export const translations: Record<Language, Record<string, string>> = {
     stock_update_button: 'የእቃ መረጃ አድስ',
     stock_create_button: 'እቃ መዝግብ',
 
-    // Purchase Order Modal
     po_qty: 'ብዛት:',
 
     // Recipe Editor Modal
@@ -975,7 +958,6 @@ export const translations: Record<Language, Record<string, string>> = {
     inv_wastage: 'ብክነት',
     inv_ledger: 'መዝገብ',
     inv_recipes: 'አዘገጃጀት',
-    inv_suppliers: 'አቅራቢዎች',
     inv_quick_adjust: 'ክምችት አስተካክል',
     inv_transfer_dispatch: 'እቃ ላክ',
     inv_transfer_receive: 'እቃ ተቀበል',
@@ -1086,7 +1068,6 @@ export const translations: Record<Language, Record<string, string>> = {
     inv_deliver_batch_title: 'ብዙ እቃ ወደ ወጥ ቤት ላክ',
     inv_cutoffs_title: 'የማለቂያ ማስጠንቀቂያ መጠን',
     inv_reject_delivery_title: 'እቃውን መልስ / አትቀበል',
-    inv_register_supplier_title: 'አዲስ አቅራቢ መዝግብ',
     inv_adjust_balance_title: 'የእቃ ብዛት አስተካክል',
     staff_register_title: 'አዲስ ሰራተኛ መዝግብ',
     staff_reset_pin_title: 'የሰራተኛ ፒን ቀይር',
@@ -1109,7 +1090,7 @@ export const translations: Record<Language, Record<string, string>> = {
     staff_update_pin: 'ፒን አስተካክል',
     staff_mgr_pw_opt: 'የስራ አስኪያጅ ፓስወርድ (አማራጭ)',
     staff_role_label: 'የስራ ድርሻ',
-    inv_add_stock_title: 'የክምችት ቆጠራ አስተካክል (ጨምር)',
+    inv_add_stock_title: 'እቃ ጨምር',
     inv_main_store_bulk: 'ዋና መጋዘን',
     inv_kitchen_store_floor: 'የወጥ ቤት መጋዘን',
     inv_qty_to_add: 'የሚጨመር ብዛት',
@@ -1126,10 +1107,6 @@ export const translations: Record<Language, Record<string, string>> = {
     inv_reject_reason_prompt: 'እቃውን ያልተቀበሉበትን ምክንያት ይጻፉ (የተበላሸ፣ ብዛት የጎደለ):',
     inv_reject_confirm_btn: 'መመለሱን አረጋግጥ',
     inv_rejecting: 'በመመለስ ላይ...',
-    inv_sup_name_req: 'የአቅራቢ ስም *',
-    inv_sup_contact: 'የሚገናኙት ሰው ስም',
-    inv_sup_phone: 'ስልክ ቁጥር',
-    inv_sup_email_opt: 'ኢሜይል (አማራጭ)',
     prod_add_title: 'አዲስ ምርት ጨምር',
     prod_edit_title: 'ምርት አስተካክል',
     prod_name_label: 'የምርት ስም (እንግሊዝኛ / አማርኛ)',
@@ -1141,12 +1118,6 @@ export const translations: Record<Language, Record<string, string>> = {
     stock_delete_desc: 'እቃው ከንቁ የእቃ ዝርዝር ውስጥ ይጠፋል፣ የድሮ ሂሳብ መዝገብ ግን ይቀመጣል።',
     stock_delete_btn: 'እቃ አጥፋ',
     stock_deleted_toast: 'እቃው ተሰርዟል።',
-    sup_edit_title: 'አቅራቢ አስተካክል',
-    sup_delete_title: 'አቅራቢውን ማጥፋት ይፈልጋሉ?',
-    sup_delete_desc: 'ምንም ግዢ ያልተመዘገበበት ከሆነ አቅራቢው ይጠፋል።',
-    sup_delete_btn: 'አቅራቢ አጥፋ',
-    sup_deleted_toast: 'አቅራቢው ተሰርዟል።',
-    sup_updated_toast: 'የአቅራቢ መረጃ ተስተካክሏል።',
   },
 };
 
