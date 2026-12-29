@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { OrderStatus } from '@cafe/shared-types';
 import { dateKey, timeframeRange, toAddis } from '../common/dates';
+import { stockValue } from '../common/stock-value';
 import { SOLD, costSelect, orderSales, portionCost } from './sales';
 
 @Injectable()
@@ -19,7 +20,9 @@ export class AnalyticsService {
         createdAt: { gte: startDate },
       },
       include: {
+        // A burned dish is cancelled on the order. Its cost is counted below as waste, not here
         items: {
+          where: { status: { not: 'CANCELLED' } },
           include: {
             menuItem: {
               select: { name: true, imageUrl: true, category: { select: { name: true } }, ...costSelect },
@@ -42,10 +45,11 @@ export class AnalyticsService {
       for (const item of order.items) totalCogs += portionCost(item) * (item.quantity || 1);
     }
 
-    // 3. Wastage Cost in Timeframe
+    // 3. Burned dishes. Damaged raw material is not part of food profit and shows in Finance
     const wastage = await this.prisma.inventoryTransaction.findMany({
       where: {
         transactionType: 'WASTAGE',
+        isDish: true,
         createdAt: { gte: startDate },
       },
     });
@@ -54,7 +58,7 @@ export class AnalyticsService {
       0,
     );
 
-    // 4. Net profit: sales minus food cost and wastage. Rent, salaries and other bills are not recorded.
+    // 4. Net profit: sales minus food cost and burned dishes. Rent, salaries and other bills are in Finance.
     const grossProfit = totalRevenue - totalCogs;
     const netProfit = grossProfit - totalWastageCost;
     const netMarginPercent = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
@@ -138,24 +142,7 @@ export class AnalyticsService {
       .slice(0, 5);
 
     // 10. Stock Valuations
-    const balances = await this.prisma.inventoryBalance.findMany({
-      include: {
-        location: true,
-        ingredient: true,
-      },
-    });
-
-    let mainStoreValuation = 0;
-    let kitchenStoreValuation = 0;
-
-    for (const b of balances) {
-      const val = Number(b.quantity || 0) * Number(b.ingredient?.currentCostPerBaseUnit || 0);
-      if (b.location?.type === 'MAIN_STORE') {
-        mainStoreValuation += val;
-      } else {
-        kitchenStoreValuation += val;
-      }
-    }
+    const stock = await stockValue(this.prisma);
 
     // 11. Business Settings
     const settings =
@@ -278,9 +265,9 @@ export class AnalyticsService {
         })),
       },
       stockValuation: {
-        mainStoreValuation: Number(mainStoreValuation.toFixed(2)),
-        kitchenStoreValuation: Number(kitchenStoreValuation.toFixed(2)),
-        totalCombined: Number((mainStoreValuation + kitchenStoreValuation).toFixed(2)),
+        mainStoreValuation: stock.main,
+        kitchenStoreValuation: stock.kitchen,
+        totalCombined: stock.total,
       },
       topDishes,
       topWaiters: (() => {

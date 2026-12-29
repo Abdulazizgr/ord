@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma.service';
 import { EventsGateway } from '../events/events.gateway';
 import { UserRole, Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { dateKey } from '../common/dates';
 
 export interface CreateUserDto {
   name: string;
@@ -105,6 +106,10 @@ export class UsersService {
   async createUser(dto: CreateUserDto, creatorId?: string) {
     if (dto.role === UserRole.OWNER) {
       throw new BadRequestException('Owner accounts cannot be created via staff registration. Owner is system reserved.');
+    }
+
+    if (String(dto.role).toUpperCase().trim() === 'EMPLOYEE') {
+      throw new BadRequestException('A person with the role Employee has no login.');
     }
 
     const trimmedName = dto.name?.trim();
@@ -222,6 +227,9 @@ export class UsersService {
       if (dto.role === UserRole.OWNER && existing.role !== UserRole.OWNER) {
         throw new BadRequestException('Staff roles cannot be changed to Owner');
       }
+      if (String(dto.role).toUpperCase().trim() === 'EMPLOYEE') {
+        throw new BadRequestException('A person with the role Employee has no login.');
+      }
       const isCustomRole = !Object.values(UserRole).includes(dto.role as UserRole);
       updateData.role = isCustomRole ? UserRole.CASHIER : (dto.role as UserRole);
       updateData.customRole = isCustomRole ? String(dto.role).toUpperCase().trim() : null;
@@ -264,6 +272,10 @@ export class UsersService {
         updatedAt: true,
       },
     });
+
+    // Payroll keeps the same name and status
+    if (updateData.name) await this.prisma.employee.updateMany({ where: { userId: id }, data: { name: updated.name } });
+    if (updated.isActive !== existing.isActive) await this.setEmployeeActive({ userId: id }, updated.isActive);
 
     return {
       ...updated,
@@ -367,10 +379,25 @@ export class UsersService {
       },
     });
 
+    await this.setEmployeeActive({ userId: id }, newStatus);
+
     // Broadcast status change immediately to terminate live web sessions
     this.eventsGateway.broadcastUserStatus(id, newStatus);
 
     return updated;
+  }
+
+  /** Payroll shows a person up to the month they left. */
+  async setEmployeeActive(where: { id: string } | { userId: string }, isActive: boolean) {
+    const employee = await this.prisma.employee.findFirst({ where });
+    if (!employee || employee.isActive === isActive) return;
+    const month = (d: Date) => dateKey(d).slice(0, 7);
+    // Somebody who comes back in a later month starts again, so the months between are not shown as unpaid
+    const cameBack = isActive && employee.leftAt && month(employee.leftAt) < month(new Date());
+    await this.prisma.employee.update({
+      where: { id: employee.id },
+      data: { isActive, leftAt: isActive ? null : new Date(), ...(cameBack ? { startedAt: new Date() } : {}) },
+    });
   }
 
   // Delete or archive departed staff member (BUG-007)
@@ -385,14 +412,16 @@ export class UsersService {
     }
 
     // Check if user has associated history (orders, shifts, transactions)
-    const [orderCount, shiftCount, txCount, expenseCount] = await Promise.all([
+    const [orderCount, shiftCount, txCount, expenseCount, salaryCount, moneyCount] = await Promise.all([
       this.prisma.order.count({ where: { OR: [{ waiterId: id }, { cashierId: id }] } }),
       this.prisma.cashierShift.count({ where: { cashierId: id } }),
       this.prisma.inventoryTransaction.count({ where: { userId: id } }),
       this.prisma.expense.count({ where: { recordedById: id } }),
+      this.prisma.payrollItem.count({ where: { employee: { userId: id } } }),
+      this.prisma.moneyOut.count({ where: { recordedById: id } }),
     ]);
 
-    if (orderCount > 0 || shiftCount > 0 || txCount > 0 || expenseCount > 0) {
+    if (orderCount > 0 || shiftCount > 0 || txCount > 0 || expenseCount > 0 || salaryCount > 0 || moneyCount > 0) {
       // Soft-archive to preserve foreign key references and financial history
       await this.prisma.user.update({
         where: { id },
@@ -401,10 +430,12 @@ export class UsersService {
           pinCode: `ARC-${Date.now().toString().slice(-4)}`,
         },
       });
+      if (user.isActive) await this.setEmployeeActive({ userId: id }, false);
       return { message: `Staff member ${user.name} has existing transaction history and was archived safely.` };
     }
 
     // If completely fresh account with no linked records, delete completely
+    await this.prisma.employee.deleteMany({ where: { userId: id } });
     await this.prisma.user.delete({ where: { id } });
     return { message: `Staff member ${user.name} was permanently removed.` };
   }

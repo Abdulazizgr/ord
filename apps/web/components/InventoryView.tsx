@@ -6,7 +6,9 @@ import { useAppStore } from '@/lib/store';
 import { canRolePerformAction } from '@/lib/permissions';
 import { fetchApi } from '@/lib/api';
 import { RecipeEditorModal } from '@/components/RecipeEditorModal';
+import { useDialogBack } from '@/components/finance/shared';
 import { StockItemModal } from '@/components/StockItemModal';
+import { PurchaseForm, type PurchaseStart } from '@/components/suppliers/PurchaseForm';
 import {
   Boxes,
   ArrowRightLeft,
@@ -136,6 +138,9 @@ export function InventoryView() {
 
   // Quick Stock Adjustment Modal State (Add or Adjust/Edit counted balance)
   const [adjustModalOpen, setAdjustModalOpen] = useState(false);
+  // New stock is bought, so it is added through the purchase form
+  const [purchaseStart, setPurchaseStart] = useState<PurchaseStart | null>(null);
+  useDialogBack(purchaseStart !== null, () => setPurchaseStart(null));
   const [adjustLocationType, setAdjustLocationType] = useState<'MAIN_STORE' | 'KITCHEN_STORE'>('MAIN_STORE');
   const [adjustIngredient, setAdjustIngredient] = useState<any | null>(null);
   const [adjustMode, setAdjustMode] = useState<'ADD' | 'ADJUST'>('ADD');
@@ -309,6 +314,10 @@ export function InventoryView() {
 
   // Handle Quick Stock Adjust (Add stock or Edit/Adjust physical counted balance)
   const handleOpenAdjust = (ingredient: any, locationType: 'MAIN_STORE' | 'KITCHEN_STORE', mode: 'ADD' | 'ADJUST') => {
+    if (mode === 'ADD' && isOwnerOrManager) {
+      setPurchaseStart({ store: locationType, line: { itemId: ingredient.id } });
+      return;
+    }
     const currentQty = getLocationCurrentQty(ingredient, locationType);
     setAdjustIngredient(ingredient);
     setAdjustLocationType(locationType);
@@ -937,7 +946,7 @@ export function InventoryView() {
 
                 {isMainStorekeeper && (canAddStock || canAdjustStock || isMainStorekeeper) && (
                   <div className="flex items-center gap-1.5 pt-2 border-t border-stone-200/80">
-                    {canAddStock && (
+                    {canAddStock && isOwnerOrManager && (
                       <button
                         onClick={() => handleOpenAdjust(item, 'MAIN_STORE', 'ADD')}
                         className="flex-1 py-2 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 border border-emerald-500/30 rounded-xl transition cursor-pointer flex items-center justify-center"
@@ -3898,7 +3907,19 @@ export function InventoryView() {
         item={editingStockItem}
         units={units}
         onSaved={loadData}
+        canStartWithStock={isOwnerOrManager}
+        onBought={setPurchaseStart}
       />
+      {purchaseStart && (
+        <PurchaseForm
+          start={purchaseStart}
+          onClose={() => setPurchaseStart(null)}
+          onSaved={() => {
+            showToast(t('sup_purchase_saved'), 'success');
+            loadData();
+          }}
+        />
+      )}
 
       {/* REJECT KITCHEN RECEIPT MODAL */}
       {rejectModal && (

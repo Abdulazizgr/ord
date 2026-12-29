@@ -1511,29 +1511,53 @@ export class OrdersService {
         where: { type: LocationType.KITCHEN_STORE },
       });
       if (kitchenStore) {
+        const [deductedLogs, metaLogs] = await Promise.all([
+          this.prisma.auditLog.findMany({
+            where: { entityName: 'ORDER_ITEM_DEDUCTED', entityId: { in: order.items.map((i) => i.id) } },
+            select: { entityId: true },
+          }),
+          this.prisma.auditLog.findMany({ where: { entityName: 'INGREDIENT_META' }, orderBy: { createdAt: 'asc' } }),
+        ]);
+        const deducted = new Set(deductedLogs.map((l) => l.entityId));
+        const isCountable = new Map(metaLogs.map((m) => [m.entityId, (m.newValue as Record<string, any>)?.isCountable !== false]));
         await this.prisma.$transaction(async (tx) => {
           for (const itm of order.items) {
-            if (itm.menuItem.recipe) {
-              for (const ri of itm.menuItem.recipe.ingredients) {
-                const totalGramsNeeded = Number(ri.quantity) * itm.quantity;
-                const unitCost = ri.ingredient.currentCostPerBaseUnit;
-                await tx.inventoryTransaction.create({
-                  data: {
-                    transactionType: InventoryTransactionType.WASTAGE,
-                    sourceLocationId: kitchenStore.id,
-                    ingredientId: ri.ingredientId,
-                    quantity: totalGramsNeeded,
-                    unitCost,
-                    totalCost: new Prisma.Decimal(totalGramsNeeded).mul(unitCost),
-                    referenceId: order.orderNumber,
-                    reason: `Cancelled In-Prep Order Wastage: ${order.orderNumber} - ${itm.menuItem.name} x${itm.quantity}`,
-                    userId: resolvedUserId,
-                  },
+            // A dish removed from cooking earlier was already recorded as waste
+            if (itm.status === ItemPrepStatus.CANCELLED || !itm.menuItem.recipe) continue;
+            const yieldPortions = Math.max(1, Number(itm.menuItem.recipe.yieldPortions || 1));
+            for (const ri of itm.menuItem.recipe.ingredients) {
+              if (isCountable.get(ri.ingredientId) === false) continue;
+              const unitFactor = Number(ri.unit?.baseMultiplier || 1) / Math.max(0.000001, Number(ri.ingredient.baseUnit?.baseMultiplier || 1));
+              const quantity = Number((((Number(ri.quantity) * unitFactor) / yieldPortions) * itm.quantity).toFixed(4));
+              if (quantity <= 0) continue;
+              // The food is gone, so it leaves the stock too, unless that happened when the dish was ready
+              if (!deducted.has(itm.id)) {
+                const key = { locationId: kitchenStore.id, ingredientId: ri.ingredientId };
+                await tx.inventoryBalance.upsert({
+                  where: { locationId_ingredientId: key },
+                  create: { ...key, quantity: -quantity },
+                  update: { quantity: { decrement: quantity } },
                 });
               }
+              const unitCost = ri.ingredient.currentCostPerBaseUnit;
+              await tx.inventoryTransaction.create({
+                data: {
+                  transactionType: InventoryTransactionType.WASTAGE,
+                  isDish: true,
+                  sourceLocationId: kitchenStore.id,
+                  ingredientId: ri.ingredientId,
+                  quantity,
+                  unitCost,
+                  totalCost: new Prisma.Decimal(quantity).mul(unitCost),
+                  referenceId: order.orderNumber,
+                  reason: `Cancelled In-Prep Order Wastage: ${order.orderNumber} - ${itm.menuItem.name} x${itm.quantity}`,
+                  userId: resolvedUserId,
+                },
+              });
             }
           }
-        });
+        }, { timeout: 30000, maxWait: 10000 });
+        this.eventsGateway.broadcastInventoryUpdated();
       }
     }
 
@@ -2485,6 +2509,7 @@ export class OrdersService {
           await tx.inventoryTransaction.create({
             data: {
               transactionType: InventoryTransactionType.WASTAGE,
+              isDish: true,
               sourceLocationId: kitchenStore.id,
               ingredientId: d.ingredientId,
               quantity: d.quantity,

@@ -12,6 +12,10 @@ export type AppRole =
 
 export type AppPage =
   | 'profit'
+  | 'finance'
+  | 'expenses'
+  | 'suppliers'
+  | 'payroll'
   | 'staff'
   | 'products'
   | 'inventory'
@@ -39,7 +43,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, RoleConfig> = {
   OWNER: {
     label: 'Owner',
     description: 'Universal administrative authority, financial profit analytics, and system settings',
-    pages: ['profit', 'staff', 'products', 'inventory', 'tables', 'pos', 'kds', 'barista', 'waiter'],
+    pages: ['profit', 'finance', 'expenses', 'suppliers', 'payroll', 'staff', 'products', 'inventory', 'tables', 'pos', 'kds', 'barista', 'waiter'],
     capabilities: ['cancel_orders', 'apply_discounts', 'adjust_stock', 'reset_pins'],
   },
   MANAGER: {
@@ -152,8 +156,10 @@ export function canRoleAccessPage(role: string | undefined, page: AppPage): bool
   if (!role) return false;
   const normRole = role.toUpperCase();
   if (normRole === 'OWNER') return true;
-  // Profit is for the owner only, matching the rule on the server, and cannot be changed in Staff
-  if (page === 'profit') return false;
+  // Profit, finance and payroll are for the owner only, matching the rule on the server, and cannot be changed in Staff
+  if (page === 'profit' || page === 'finance' || page === 'payroll') return false;
+  // Expenses and suppliers are for the owner and the manager only, also matching the server
+  if (page === 'expenses' || page === 'suppliers') return normRole === 'MANAGER';
   const perms = getRolePermissions();
   const config = perms[normRole];
   if (!config) return false;

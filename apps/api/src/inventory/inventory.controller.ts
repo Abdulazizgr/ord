@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Request, ForbiddenException } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { InventoryService } from './inventory.service';
 import { LocationType } from '@cafe/shared-types';
@@ -76,19 +76,20 @@ export class InventoryController {
 
   @Post('stock-add-requests')
   async createStockAddRequest(
-    @Body() body: { userId: string; items: { ingredientId: string; quantity: number; notes?: string }[]; notes?: string },
+    @Request() req: any,
+    @Body() body: { items: { ingredientId: string; quantity: number; notes?: string }[]; notes?: string },
   ) {
-    return this.inventoryService.createStockAddRequest(body.userId, body.items, body.notes);
+    return this.inventoryService.createStockAddRequest(req.user.id, body.items, body.notes);
   }
 
   @Post('stock-add-requests/:id/approve')
-  async approveStockAddRequest(@Param('id') id: string, @Body() body: { userId: string }) {
-    return this.inventoryService.reviewStockAddRequest(id, body.userId, true);
+  async approveStockAddRequest(@Request() req: any, @Param('id') id: string) {
+    return this.inventoryService.reviewStockAddRequest(id, req.user.id, true);
   }
 
   @Post('stock-add-requests/:id/reject')
-  async rejectStockAddRequest(@Param('id') id: string, @Body() body: { userId: string }) {
-    return this.inventoryService.reviewStockAddRequest(id, body.userId, false);
+  async rejectStockAddRequest(@Request() req: any, @Param('id') id: string) {
+    return this.inventoryService.reviewStockAddRequest(id, req.user.id, false);
   }
 
   @Get('alerts')
@@ -318,6 +319,7 @@ export class InventoryController {
 
   @Post('ingredients')
   async createIngredient(
+    @Request() req: any,
     @Body()
     body: {
       name: string;
@@ -331,6 +333,9 @@ export class InventoryController {
       initialKitchenStock?: number;
     },
   ) {
+    if ((Number(body.initialMainStock) > 0 || Number(body.initialKitchenStock) > 0) && !['OWNER', 'MANAGER'].includes(req.user.role)) {
+      throw new ForbiddenException('Only the owner or manager can enter a starting quantity.');
+    }
     return this.inventoryService.createIngredient(body);
   }
 

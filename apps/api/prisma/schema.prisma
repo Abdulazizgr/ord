@@ -217,6 +217,7 @@ model InventoryTransaction {
   totalCost        Decimal                  @db.Decimal(12, 2)
   referenceId      String?                  // OrderId, TransferId, PO Number
   reason           String?
+  isDish           Boolean                  @default(false) // Waste only: a burned dish, not raw material
   userId           String
   user             User                     @relation(fields: [userId], references: [id])
   createdAt        DateTime                 @default(now())
@@ -405,9 +406,9 @@ model Payment {
 }
 
 // ---------------------------------------------------------------------------
-// Finance records. The finance pages were removed and nothing writes to these tables any more.
-// They stay here because deploying runs `prisma db push --accept-data-loss`, which deletes
-// every table, with its data, that is missing from this file.
+// Finance records: see docs/FINANCE_PLAN.md. Some tables wait for a later step of the plan.
+// Never remove one from this file: deploying runs `prisma db push --accept-data-loss`, which
+// deletes every table, with its data, that is missing here.
 // ---------------------------------------------------------------------------
 
 enum MoneySource {
@@ -542,6 +543,7 @@ model CashDay {
   updatedAt    DateTime  @updatedAt
 }
 
+// Everyone who gets a salary. People without a login, such as guards, exist only here.
 model Employee {
   id            String          @id @default(uuid())
   name          String
@@ -549,8 +551,10 @@ model Employee {
   phone         String?
   userId        String?         @unique // Optional link to a login
   user          User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
-  monthlySalary Decimal         @db.Decimal(12, 2)
-  isActive      Boolean         @default(true)
+  monthlySalary Decimal         @db.Decimal(12, 2) // 0 = not set yet
+  isActive      Boolean         @default(true) // Follows the login when there is one
+  startedAt     DateTime? // First month in payroll. Empty = the day the person was added
+  leftAt        DateTime? // Last month in payroll
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
   payrollItems  PayrollItem[]
@@ -603,7 +607,7 @@ model SalaryAdvance {
   moneyOut       MoneyOut[]
 }
 
-// Refreshed during the month, so it keeps the last value seen in that month
+// Stock value at the end of each month, saved by the first request of the next month
 model StockValueSnapshot {
   month        String   @id // "YYYY-MM"
   mainValue    Decimal  @db.Decimal(14, 2)

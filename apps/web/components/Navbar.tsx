@@ -18,6 +18,10 @@ import {
   Users,
   KeyRound,
   Utensils,
+  Wallet,
+  Truck,
+  Banknote,
+  Scale,
 } from 'lucide-react';
 import { fetchApi, getSocket } from '@/lib/api';
 import { TablePlanModal } from '@/components/TablePlanModal';
@@ -199,14 +203,18 @@ export function Navbar() {
 
   const navLinkClass = (path: string) => `
     flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer font-sans whitespace-nowrap ${
-      pathname === path || (path === '/dashboard' && pathname === '/profit')
+      pathname === path || pathname.startsWith(`${path}/`) || (path === '/dashboard' && pathname === '/profit')
         ? 'bg-emerald-600 text-white font-black shadow-xs'
         : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 font-semibold'
     }
   `;
 
-  const allNavItems: Array<{ page: 'profit' | 'staff' | 'products' | 'inventory' | 'tables' | 'pos' | 'kds' | 'barista' | 'waiter'; path: string; label: string; icon: any }> = [
+  const allNavItems: Array<{ page: 'profit' | 'finance' | 'expenses' | 'suppliers' | 'payroll' | 'staff' | 'products' | 'inventory' | 'tables' | 'pos' | 'kds' | 'barista' | 'waiter'; path: string; label: string; icon: any }> = [
     { page: 'profit', path: '/dashboard', label: t('nav_profit'), icon: BarChart3 },
+    { page: 'finance', path: '/finance', label: t('nav_finance'), icon: Scale },
+    { page: 'expenses', path: '/expenses', label: t('nav_expenses'), icon: Wallet },
+    { page: 'suppliers', path: '/suppliers', label: t('nav_suppliers'), icon: Truck },
+    { page: 'payroll', path: '/payroll', label: t('nav_payroll'), icon: Banknote },
     { page: 'staff', path: '/staff', label: t('nav_staff'), icon: Users },
     { page: 'inventory', path: '/inventory', label: t('nav_stock'), icon: Boxes },
     { page: 'products', path: '/products', label: t('nav_menu'), icon: Utensils },
@@ -220,6 +228,10 @@ export function Navbar() {
   const allowedNavItems = allNavItems.filter((item) => canRoleAccessPage(role, item.page));
   // Use xl breakpoint for 5+ tabs so tablet viewports (md/lg) never overflow horizontally
   const useXlDesktopNav = allowedNavItems.length > 4;
+  // The owner's 13 tabs need a little more room than xl
+  const wideNav = allowedNavItems.length > 9;
+  const inlineNavClass = wideNav ? 'hidden min-[1680px]:flex' : useXlDesktopNav ? 'hidden xl:flex' : 'hidden md:flex';
+  const subNavClass = wideNav ? 'min-[1680px]:hidden' : useXlDesktopNav ? 'xl:hidden' : 'md:hidden';
 
   return (
     <>
@@ -231,12 +243,12 @@ export function Navbar() {
           </div>
 
           {/* Center: ROLE STATION OR OWNER/MANAGER TABS (xl+ when >4 items, md+ when <=4 items) */}
-          <div className={`${useXlDesktopNav ? 'hidden xl:flex' : 'hidden md:flex'} items-center min-w-0`}>
+          <div className={`${inlineNavClass} items-center min-w-0`}>
             {allowedNavItems.length > 0 && (
               <nav className="flex items-center gap-1 bg-stone-100 border border-stone-200 p-1 rounded-full">
                 {allowedNavItems.map((item) => {
                   const Icon = item.icon;
-                  const isActive = pathname === item.path || (item.path === '/dashboard' && pathname === '/profit');
+                  const isActive = pathname === item.path || pathname.startsWith(`${item.path}/`) || (item.path === '/dashboard' && pathname === '/profit');
                   const badgeCount =
                     item.page === 'inventory'
                       ? tabCounts.inventory
@@ -380,10 +392,10 @@ export function Navbar() {
 
         {/* DYNAMIC ROLE STATION RESPONSIVE SUB-NAVBAR (Mobile + Tablet when inline nav is collapsed) */}
         {allowedNavItems.length > 1 && (
-          <div className={`${useXlDesktopNav ? 'xl:hidden' : 'md:hidden'} flex flex-wrap items-center gap-1.5 pt-2 pb-0.5 border-t border-stone-200 mt-2`}>
+          <div className={`${subNavClass} flex flex-wrap items-center gap-1.5 pt-2 pb-0.5 border-t border-stone-200 mt-2`}>
             {allowedNavItems.map((item) => {
               const Icon = item.icon;
-              const isActive = pathname === item.path || (item.path === '/dashboard' && pathname === '/profit');
+              const isActive = pathname === item.path || pathname.startsWith(`${item.path}/`) || (item.path === '/dashboard' && pathname === '/profit');
               const badgeCount =
                 item.page === 'inventory'
                   ? tabCounts.inventory
