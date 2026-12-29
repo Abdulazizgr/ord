@@ -1,29 +1,35 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Pencil, Plus } from 'lucide-react';
+import { Pencil, Plus, Undo2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import {
+  COLORS,
   Choice,
   Empty,
   Field,
   FormModal,
   FundingSource,
+  IconAction,
   Loaded,
   Money,
   MoneyInput,
+  MonthPicker,
   Panel,
   Pill,
   ReasonModal,
   Select,
+  Summary,
+  Tabs,
   defaultFunding,
   fmt,
   fmtDate,
   fmtMonth,
   inputClass,
   post,
+  round2,
   thisMonth,
   toFunding,
   toNumber,
@@ -39,6 +45,8 @@ type Dialog =
   | { type: 'cancelAdvance'; id: string }
   | null;
 
+const PAY_COLUMNS = 'lg:grid-cols-[minmax(0,1fr)_110px_90px_90px_90px_120px_200px]';
+
 export function PayrollTab() {
   const { t } = useTranslation();
   const notify = useNotify();
@@ -48,6 +56,7 @@ export function PayrollTab() {
   const staff = useLoad('/finance/employees');
   const payroll = useLoad(`/finance/payroll?month=${month}`);
   const run = payroll.data?.run;
+  const sumOf = (pick: (item: any) => number) => round2((run?.items ?? []).reduce((sum: number, i: any) => sum + pick(i), 0));
   const close = () => setDialog(null);
   const saved = (next?: any) => {
     if (next?.month) payroll.setData(next);
@@ -60,21 +69,19 @@ export function PayrollTab() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="w-full sm:w-72">
-          <Choice
-            value={view}
-            onChange={setView}
-            options={[
-              { value: 'payroll', label: t('fin_tab_payroll') },
-              { value: 'employees', label: t('fin_employees') },
-            ]}
-          />
-        </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Tabs
+          value={view}
+          onChange={setView}
+          tabs={[
+            { value: 'payroll', label: t('fin_tab_payroll') },
+            { value: 'employees', label: t('fin_employees') },
+          ]}
+        />
         {view === 'payroll' ? (
-          <input type="month" aria-label={t('fin_month')} className={cn(inputClass, '!w-auto')} max={thisMonth()} value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+          <MonthPicker value={month} onChange={setMonth} />
         ) : (
-          <Button onClick={() => setDialog({ type: 'employee' })}>
+          <Button size="lg" className="!text-sm" onClick={() => setDialog({ type: 'employee' })}>
             <Plus className="h-4 w-4" /> {t('fin_add_employee')}
           </Button>
         )}
@@ -94,74 +101,86 @@ export function PayrollTab() {
           )}
           {run && (
             <>
-              <Panel className="flex flex-wrap items-center gap-x-8 gap-y-3">
-                <div>
-                  <div className="text-sm font-black">{fmtMonth(month)}</div>
-                  <Pill tone={run.status === 'APPROVED' ? 'green' : 'amber'}>{run.status === 'APPROVED' ? t('fin_approved') : t('fin_draft')}</Pill>
+              <Summary
+                label={t('fin_payroll_cost')}
+                value={run.totals.cost}
+                aside={<Pill tone={run.status === 'APPROVED' ? 'green' : 'amber'}>{run.status === 'APPROVED' ? t('fin_approved') : t('fin_draft')}</Pill>}
+                action={
+                  <>
+                    {run.status === 'DRAFT' && (
+                      <Button size="lg" className="!text-sm" onClick={() => setDialog({ type: 'approve' })}>
+                        {t('fin_approve')}
+                      </Button>
+                    )}
+                    {run.status === 'APPROVED' && run.items.every((i: any) => !i.paidAt) && (
+                      <Button size="lg" variant="outline" className="bg-white !text-sm" onClick={() => act(`/finance/payroll/${month}/reopen`)}>
+                        {t('fin_back_draft')}
+                      </Button>
+                    )}
+                    {run.status === 'APPROVED' && run.totals.unpaid > 0 && (
+                      <Button size="lg" className="!text-sm" onClick={() => setDialog({ type: 'payAll' })}>
+                        {t('fin_pay_all')}
+                      </Button>
+                    )}
+                  </>
+                }
+                segments={[
+                  { label: t('fin_paid_salaries'), value: sumOf((i) => (i.paidAt ? i.netPay : 0)), color: COLORS.kept },
+                  { label: t('fin_open_advance'), value: sumOf((i) => i.advance), color: COLORS.advance },
+                  { label: t('fin_still_unpaid'), value: run.totals.unpaid, color: run.status === 'APPROVED' ? COLORS.owed : COLORS.salaries },
+                ]}
+              />
+              <Panel className="overflow-hidden !p-0">
+                <div className={cn('hidden gap-4 border-b border-stone-200 bg-stone-100 px-5 py-2.5 text-[13px] font-bold text-stone-700 lg:grid', PAY_COLUMNS)}>
+                  <span>{t('fin_name')}</span>
+                  {['fin_salary', 'fin_bonus', 'fin_deduction', 'fin_advance', 'fin_net'].map((k) => (
+                    <span key={k} className="text-right">
+                      {t(k)}
+                    </span>
+                  ))}
+                  <span />
                 </div>
-                <Figure label={t('fin_payroll_cost')} value={run.totals.cost} />
-                <Figure label={t('fin_still_unpaid')} value={run.totals.unpaid} tone={run.totals.unpaid > 0 ? 'text-rose-700' : 'text-emerald-700'} />
-                <div className="ml-auto flex flex-wrap gap-2">
-                  {run.status === 'DRAFT' && <Button onClick={() => setDialog({ type: 'approve' })}>{t('fin_approve')}</Button>}
-                  {run.status === 'APPROVED' && run.items.every((i: any) => !i.paidAt) && (
-                    <Button variant="secondary" onClick={() => act(`/finance/payroll/${month}/reopen`)}>
-                      {t('fin_back_draft')}
-                    </Button>
-                  )}
-                  {run.status === 'APPROVED' && run.totals.unpaid > 0 && <Button onClick={() => setDialog({ type: 'payAll' })}>{t('fin_pay_all')}</Button>}
-                </div>
-              </Panel>
-              <Panel className="overflow-x-auto !p-0">
-                <table className="w-full min-w-[680px] text-sm">
-                  <thead className="border-b border-stone-200 text-xs text-stone-500">
-                    <tr>
-                      <th className="px-5 py-3 text-left font-bold">{t('fin_name')}</th>
-                      {['fin_salary', 'fin_bonus', 'fin_deduction', 'fin_advance', 'fin_net'].map((k) => (
-                        <th key={k} className="px-3 py-3 text-right font-bold">
-                          {t(k)}
-                        </th>
-                      ))}
-                      <th className="px-5 py-3" />
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stone-100 font-semibold tabular-nums">
-                    {run.items.map((i: any) => (
-                      <tr key={i.id}>
-                        <td className="px-5 py-3">
-                          <div className="font-bold">{i.employeeName}</div>
-                          <div className="text-xs font-medium text-stone-500">{[i.jobTitle, i.notes].filter(Boolean).join(' · ')}</div>
-                        </td>
-                        <td className="px-3 py-3 text-right">{fmt(i.baseSalary)}</td>
-                        <td className="px-3 py-3 text-right">{i.bonus > 0 ? `+ ${fmt(i.bonus)}` : '–'}</td>
-                        <td className="px-3 py-3 text-right">{i.deduction > 0 ? `− ${fmt(i.deduction)}` : '–'}</td>
-                        <td className="px-3 py-3 text-right">{i.advance > 0 ? `− ${fmt(i.advance)}` : '–'}</td>
-                        <td className="px-3 py-3 text-right font-black">{fmt(i.netPay)}</td>
-                        <td className="whitespace-nowrap px-5 py-3 text-right">
+                <ul className="divide-y divide-stone-200">
+                  {run.items.map((i: any) => {
+                    const changed = i.bonus > 0 || i.deduction > 0 || i.advance > 0;
+                    return (
+                      <li key={i.id} className={cn('grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 px-4 py-3 text-sm tabular-nums sm:px-5 lg:gap-x-4', PAY_COLUMNS)}>
+                        <div className="min-w-0">
+                          <div className="break-words font-semibold">{i.employeeName}</div>
+                          <div className="break-words text-[13px] text-stone-600">{[i.jobTitle, i.notes].filter(Boolean).join(', ')}</div>
+                        </div>
+                        {/* On phones only the amounts that change the salary are listed */}
+                        <dl className={cn('order-last col-span-3 flex-wrap gap-x-4 gap-y-1 text-[13px] lg:order-none lg:contents lg:text-sm', changed ? 'flex' : 'hidden')}>
+                          <Part label={t('fin_salary')} value={i.baseSalary} />
+                          <Part label={t('fin_bonus')} value={i.bonus} sign="+" />
+                          <Part label={t('fin_deduction')} value={i.deduction} sign="−" />
+                          <Part label={t('fin_advance')} value={i.advance} sign="−" />
+                        </dl>
+                        <Money value={i.netPay} className={cn('text-right font-bold', i.paidAt && 'col-span-2 lg:col-span-1')} />
+                        <div className={cn('flex items-center justify-end gap-2 whitespace-nowrap', i.paidAt && 'col-span-3 lg:col-span-1')}>
                           {run.status === 'DRAFT' && (
-                            <Button size="sm" variant="secondary" onClick={() => setDialog({ type: 'item', item: i })}>
+                            <Button variant="outline" className="bg-white" aria-label={`${t('fin_change')}: ${i.employeeName}`} onClick={() => setDialog({ type: 'item', item: i })}>
                               {t('fin_change')}
                             </Button>
                           )}
                           {run.status === 'APPROVED' && !i.paidAt && (
-                            <Button size="sm" onClick={() => setDialog({ type: 'pay', item: i })}>
+                            <Button aria-label={`${t('fin_mark_paid')}: ${i.employeeName}`} onClick={() => setDialog({ type: 'pay', item: i })}>
                               {t('fin_mark_paid')}
                             </Button>
                           )}
                           {i.paidAt && (
-                            <span className="flex items-center justify-end gap-2">
+                            <>
                               <Pill tone="green">
                                 {t('fin_paid_full')} {fmtDate(i.paidAt)}
                               </Pill>
-                              <button onClick={() => setDialog({ type: 'undo', item: i })} className="h-7 cursor-pointer rounded-lg border border-rose-200 bg-white px-2.5 text-xs font-bold text-rose-700 transition hover:bg-rose-50">
-                                {t('fin_undo')}
-                              </button>
-                            </span>
+                              <IconAction danger icon={Undo2} label={`${t('fin_undo')}: ${i.employeeName}`} onClick={() => setDialog({ type: 'undo', item: i })} />
+                            </>
                           )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
               </Panel>
             </>
           )}
@@ -170,39 +189,37 @@ export function PayrollTab() {
 
       {view === 'employees' && (
         <Loaded load={staff}>
-          <Panel className="!py-1">
+          <Panel className="overflow-hidden !p-0">
             {staff.data?.employees.length === 0 && <Empty>{t('fin_no_employees')}</Empty>}
-            <ul className="divide-y divide-stone-100">
+            <ul className="divide-y divide-stone-200">
               {staff.data?.employees.map((e: any) => (
-                <li key={e.id} className={cn('py-3.5', !e.isActive && 'opacity-60')}>
+                <li key={e.id} className={cn('px-4 py-3 sm:px-5', !e.isActive && 'opacity-70')}>
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="min-w-[140px] flex-1">
-                      <div className="flex items-center gap-2 text-sm font-black">
+                      <div className="flex items-center gap-2 text-sm font-semibold">
                         {e.name} {!e.isActive && <Pill tone="gray">{t('fin_inactive')}</Pill>}
                       </div>
-                      <div className="text-xs font-medium text-stone-500">{[e.jobTitle, e.phone].filter(Boolean).join(' · ')}</div>
+                      <div className="text-[13px] text-stone-600">{[e.jobTitle, e.phone].filter(Boolean).join(', ')}</div>
                     </div>
                     <Figure label={t('fin_salary')} value={e.monthlySalary} />
                     {e.openAdvance > 0 && <Figure label={t('fin_open_advance')} value={e.openAdvance} tone="text-amber-700" />}
-                    <div className="flex gap-2">
+                    <div className="flex w-full items-center justify-end gap-1 sm:w-auto">
                       {e.isActive && (
-                        <Button size="sm" variant="secondary" onClick={() => setDialog({ type: 'advance', employee: e })}>
+                        <Button variant="outline" className="bg-white" aria-label={`${t('fin_give_advance')}: ${e.name}`} onClick={() => setDialog({ type: 'advance', employee: e })}>
                           {t('fin_give_advance')}
                         </Button>
                       )}
-                      <Button size="icon-sm" variant="secondary" aria-label={`${t('fin_edit_employee')}: ${e.name}`} onClick={() => setDialog({ type: 'employee', employee: e })}>
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
+                      <IconAction icon={Pencil} label={`${t('fin_edit_employee')}: ${e.name}`} onClick={() => setDialog({ type: 'employee', employee: e })} />
                     </div>
                   </div>
                   {e.advances
                     .filter((a: any) => !a.settledMonth)
                     .map((a: any) => (
-                      <div key={a.id} className="mt-2 flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
-                        {t('fin_advance')} {fmt(a.amount)} · {fmtDate(a.date)} {a.notes && `· ${a.notes}`}
-                        <button onClick={() => setDialog({ type: 'cancelAdvance', id: a.id })} className="ml-auto h-7 cursor-pointer rounded-lg border border-rose-200 bg-white px-2.5 text-xs font-bold text-rose-700 transition hover:bg-rose-50">
-                          {t('fin_cancel_entry')}
-                        </button>
+                      <div key={a.id} className="mt-2 flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 py-1 pl-3 pr-1 text-[13px] font-medium text-amber-900">
+                        {[`${t('fin_advance')} ${fmt(a.amount)}`, fmtDate(a.date), a.notes].filter(Boolean).join(', ')}
+                        <span className="ml-auto">
+                          <IconAction danger icon={X} label={`${t('fin_cancel_entry')}: ${e.name}`} onClick={() => setDialog({ type: 'cancelAdvance', id: a.id })} />
+                        </span>
                       </div>
                     ))}
                 </li>
@@ -245,11 +262,21 @@ export function PayrollTab() {
   );
 }
 
+/** A part of the salary. Phones show it with its label, and leave it out when it is zero. */
+function Part({ label, value, sign }: { label: string; value: number; sign?: string }) {
+  return (
+    <div className={cn('gap-1.5 lg:block lg:text-right', value > 0 ? 'flex' : 'hidden')}>
+      <dt className="text-stone-600 lg:sr-only">{label}</dt>
+      <dd>{value > 0 ? `${sign ? `${sign} ` : ''}${fmt(value)}` : <span className="text-stone-400">–</span>}</dd>
+    </div>
+  );
+}
+
 function Figure({ label, value, tone }: { label: string; value: number; tone?: string }) {
   return (
     <div>
-      <div className="text-xs font-bold text-stone-500">{label}</div>
-      <Money value={value} className={cn('text-base font-black', tone)} />
+      <div className="text-[13px] text-stone-600">{label}</div>
+      <Money value={value} className={cn('text-sm font-bold', tone)} />
     </div>
   );
 }

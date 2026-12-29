@@ -1,30 +1,16 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowLeft, Banknote, CheckCircle2, CreditCard, MapPin, PackageOpen, Pencil, Phone, ShoppingBag, StickyNote, Truck, UserRound, Wallet, XCircle } from 'lucide-react';
+import { ArrowLeft, MapPin, Pencil, Phone, StickyNote, Truck, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { DeliveryModal } from './DeliveryModal';
 import { PayModal, SupplierModal } from './SupplierForms';
-import { Empty, Loaded, Money, Panel, Pill, ReasonModal, StatCard, Tabs, fmt, fmtDate, round2, todayKey, useLoad, useNotify } from './shared';
+import { COLORS, Empty, Loaded, Money, Panel, Pill, ReasonModal, Summary, Tabs, fmt, fmtDate, round2, todayKey, useLoad, useNotify } from './shared';
 
 const PAGE = 10;
 type Dialog = { type: 'edit' } | { type: 'delivery' } | { type: 'pay'; deliveryId?: string } | { type: 'cancel'; path: string; title: string } | null;
-
-export function SupplierAvatar({ name, large }: { name: string; large?: boolean }) {
-  const initials = name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w.charAt(0))
-    .join('')
-    .toUpperCase();
-  return (
-    <span aria-hidden className={cn('flex shrink-0 items-center justify-center rounded-xl bg-emerald-50 font-black text-emerald-800', large ? 'h-14 w-14 text-lg' : 'h-10 w-10 text-sm')}>
-      {initials}
-    </span>
-  );
-}
 
 export function SupplierProfile({ id, onBack }: { id: string; onBack: () => void }) {
   const { t } = useTranslation();
@@ -49,53 +35,53 @@ export function SupplierProfile({ id, onBack }: { id: string; onBack: () => void
       <Loaded load={load}>
         {s && (
           <>
-            <Panel className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex min-w-0 items-center gap-4">
-                <SupplierAvatar name={s.name} large />
-                <div className="min-w-0">
-                  <h3 className="flex flex-wrap items-center gap-2 text-xl font-black">
-                    {s.name} {!s.isActive && <Pill tone="gray">{t('fin_inactive')}</Pill>}
-                  </h3>
-                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium text-stone-600">
-                    <Info icon={Phone}>{s.phone}</Info>
-                    <Info icon={UserRound}>{s.contactPerson}</Info>
-                    <Info icon={MapPin}>{s.address}</Info>
-                    <Info icon={StickyNote}>{s.notes}</Info>
-                  </div>
-                </div>
+            <div>
+              <h2 className="flex flex-wrap items-center gap-3 font-heading text-2xl font-semibold">
+                {s.name} {!s.isActive && <Pill tone="gray">{t('fin_inactive')}</Pill>}
+              </h2>
+              <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm text-stone-600">
+                <Info icon={Phone}>{s.phone}</Info>
+                <Info icon={UserRound}>{s.contactPerson}</Info>
+                <Info icon={MapPin}>{s.address}</Info>
+                <Info icon={StickyNote}>{s.notes}</Info>
               </div>
-              <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
-                {s.owed > 0 && (
-                  <Button size="lg" className="order-first col-span-2 !text-sm sm:order-last" onClick={() => setDialog({ type: 'pay' })}>
-                    <CreditCard className="h-4 w-4" /> {t('fin_pay_credit')}
-                  </Button>
-                )}
-                <Button size="lg" variant="outline" className="bg-white !text-sm" onClick={() => setDialog({ type: 'edit' })}>
-                  <Pencil className="h-4 w-4" /> {t('common_edit')}
-                </Button>
-                {s.isActive && (
-                  <Button size="lg" variant="outline" className="bg-white !text-sm" onClick={() => setDialog({ type: 'delivery' })}>
-                    <Truck className="h-4 w-4" /> {t('fin_receive')}
-                  </Button>
-                )}
-              </div>
-            </Panel>
-
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-              <StatCard icon={Wallet} tone={s.owed > 0 ? 'red' : 'green'} label={t('fin_you_owe')} className="col-span-2 lg:order-last lg:col-span-1">
-                <Money value={s.owed} />
-              </StatCard>
-              <StatCard icon={ShoppingBag} label={t('fin_bought')}>
-                <Money value={s.totalBought} />
-              </StatCard>
-              <StatCard icon={CheckCircle2} tone="green" label={t('fin_paid')}>
-                <Money value={s.totalPaid} />
-              </StatCard>
             </div>
+
+            <Summary
+              label={t('fin_you_owe')}
+              value={s.owed}
+              tone={s.owed > 0 ? 'bad' : 'plain'}
+              action={
+                <>
+                  <Button size="lg" variant="outline" className="bg-white !px-3 !text-sm sm:!px-5" onClick={() => setDialog({ type: 'edit' })}>
+                    <Pencil className="hidden h-4 w-4 sm:block" /> {t('common_edit')}
+                  </Button>
+                  {s.isActive && (
+                    <Button size="lg" variant="outline" className="bg-white !px-3 !text-sm sm:!px-5" onClick={() => setDialog({ type: 'delivery' })}>
+                      <Truck className="hidden h-4 w-4 sm:block" /> <span className="sm:hidden">{t('fin_receive_short')}</span>
+                      <span className="hidden sm:inline">{t('fin_receive')}</span>
+                    </Button>
+                  )}
+                  {s.owed > 0 && (
+                    <Button size="lg" className="!px-3 !text-sm sm:!px-5" onClick={() => setDialog({ type: 'pay' })}>
+                      {t('fin_pay')}
+                    </Button>
+                  )}
+                </>
+              }
+              segments={[
+                { label: t('fin_paid'), value: s.totalPaid, color: COLORS.kept },
+                { label: t('fin_left'), value: s.owed, color: COLORS.owed },
+              ]}
+            >
+              <p className="mt-3 text-sm text-stone-600">
+                {t('fin_bought')}: <Money value={s.totalBought} className="font-bold text-stone-900" />
+              </p>
+            </Summary>
             {s.openingBalance > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
                 <span>
-                  {t('fin_old_debt')}: <Money value={s.openingBalance} className="font-black" />
+                  {t('fin_old_debt')}: <Money value={s.openingBalance} className="font-bold" />
                 </span>
                 <Pill tone={s.openingDue > 0 ? 'amber' : 'green'}>{s.openingDue > 0 ? `${t('fin_left')}: ${fmt(s.openingDue)} ${t('fin_etb')}` : t('fin_paid_full')}</Pill>
               </div>
@@ -108,8 +94,8 @@ export function SupplierProfile({ id, onBack }: { id: string; onBack: () => void
                 setLimit(PAGE);
               }}
               tabs={[
-                { value: 'purchases', label: t('fin_supplier_purchases'), icon: PackageOpen, count: s.deliveries.length },
-                { value: 'payments', label: t('fin_payments'), icon: Banknote, count: s.payments.length },
+                { value: 'purchases', label: t('fin_supplier_purchases'), count: s.deliveries.length },
+                { value: 'payments', label: t('fin_payments'), count: s.payments.length },
               ]}
             />
             {rows.length === 0 && (
@@ -166,7 +152,7 @@ function CancelButton({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation();
   return (
     <Button variant="outline" className="border-rose-200 bg-white text-rose-700 hover:bg-rose-50" onClick={onClick}>
-      <XCircle className="h-4 w-4" /> {t('fin_cancel_short')}
+      {t('fin_cancel_short')}
     </Button>
   );
 }
@@ -187,11 +173,11 @@ function Purchase({ d, onPay, onCancel }: { d: any; onPay: () => void; onCancel:
   const late = d.due > 0 && d.dueDate && d.dueDate < todayKey();
   return (
     <Panel className={cn('overflow-hidden !p-0', d.cancelledAt && 'opacity-70')}>
-      <div className="flex items-start justify-between gap-3 border-b border-stone-200 bg-stone-50 px-4 py-3 sm:px-5">
+      <div className="flex items-start justify-between gap-3 border-b border-stone-200 bg-stone-100 px-4 py-3 sm:px-5">
         <div className="min-w-0">
-          <div className="text-sm font-black">{fmtDate(d.date)}</div>
-          <div className="text-xs font-medium text-stone-500">
-            {[t(d.store === 'KITCHEN_STORE' ? 'fin_kitchen' : 'fin_main'), d.recordedByName && `${t('fin_by')} ${d.recordedByName}`, d.invoiceNumber && `${t('fin_invoice')}: ${d.invoiceNumber}`].filter(Boolean).join(' · ')}
+          <div className="text-sm font-bold">{fmtDate(d.date)}</div>
+          <div className="text-[13px] text-stone-600">
+            {[t(d.store === 'KITCHEN_STORE' ? 'fin_kitchen' : 'fin_main'), d.recordedByName && `${t('fin_by')} ${d.recordedByName}`, d.invoiceNumber && `${t('fin_invoice')}: ${d.invoiceNumber}`].filter(Boolean).join(', ')}
           </div>
         </div>
         {d.cancelledAt ? (
@@ -250,7 +236,7 @@ function Purchase({ d, onPay, onCancel }: { d: any; onPay: () => void; onCancel:
                 <CancelButton onClick={onCancel} />
                 {d.due > 0 && (
                   <Button onClick={onPay}>
-                    <CreditCard className="h-4 w-4" /> {t('fin_pay')}
+                    {t('fin_pay')}
                   </Button>
                 )}
               </span>
@@ -267,7 +253,7 @@ function Sum({ label, value, tone }: { label: string; value: number; tone?: stri
   return (
     <div className="min-w-0">
       <dt className="text-xs font-medium text-stone-500">{label}</dt>
-      <dd className={cn('text-sm font-black tabular-nums sm:text-base', tone)}>{fmt(value)}</dd>
+      <dd className={cn('text-sm font-bold tabular-nums sm:text-base', tone)}>{fmt(value)}</dd>
     </div>
   );
 }
@@ -277,15 +263,12 @@ function Payment({ p, onCancel }: { p: any; onCancel: () => void }) {
   return (
     <li className={cn('flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:px-5', p.cancelledAt && 'opacity-70')}>
       <div className="flex min-w-0 flex-1 items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-          <Banknote className="h-5 w-5" />
-        </span>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 text-sm font-black">
+          <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
             {t(p.atDelivery ? 'fin_paid_at_delivery' : 'fin_credit_payment')}
             {p.cancelledAt && <Pill tone="gray">{t('fin_cancelled')}</Pill>}
           </div>
-          <div className="text-xs font-medium text-stone-500">{[fmtDate(p.date), p.recordedByName && `${t('fin_by')} ${p.recordedByName}`, p.notes].filter(Boolean).join(' · ')}</div>
+          <div className="text-[13px] text-stone-600">{[fmtDate(p.date), p.recordedByName && `${t('fin_by')} ${p.recordedByName}`, p.notes].filter(Boolean).join(', ')}</div>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {p.sources?.dailyCash > 0 && <Pill tone="gray">{`${t('fin_src_daily')}: ${fmt(p.sources.dailyCash)}`}</Pill>}
             {p.sources?.owner > 0 && <Pill tone="gray">{`${t('fin_src_owner')}: ${fmt(p.sources.owner)}`}</Pill>}
@@ -294,7 +277,7 @@ function Payment({ p, onCancel }: { p: any; onCancel: () => void }) {
         </div>
       </div>
       <div className="flex items-center justify-between gap-4">
-        <Money value={p.amount} className={cn('text-base font-black', p.cancelledAt ? 'text-stone-500 line-through' : 'text-emerald-700')} />
+        <Money value={p.amount} className={cn('text-base font-bold', p.cancelledAt ? 'text-stone-500 line-through' : 'text-emerald-700')} />
         {!p.cancelledAt && <CancelButton onClick={onCancel} />}
       </div>
     </li>

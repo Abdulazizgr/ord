@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Banknote, FileBarChart, Receipt, Truck, Users, Wallet } from 'lucide-react';
+import { Banknote, FileBarChart, Receipt, Truck, Users } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { DailyCashTab } from './DailyCashTab';
@@ -45,34 +45,39 @@ export function FinanceView() {
   const current = tabs.find((tab) => tab.id === active) ?? tabs[0];
   const View = current.view;
 
+  // On phones the tabs scroll sideways, so the open one is brought into view
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const bar = nav.current;
+    const tab = bar?.querySelector<HTMLElement>('[aria-current]');
+    if (bar && tab) bar.scrollLeft = tab.offsetLeft - bar.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2;
+  }, [current.id]);
+
   return (
     <NotifyContext.Provider value={notify}>
       <div className="flex w-full min-w-0 flex-1 flex-col bg-[#F8F9FA] font-sans text-stone-900">
-        <div className="flex flex-col justify-between gap-3 border-b border-stone-200/90 bg-white px-3 py-3 shadow-2xs sm:px-6 lg:flex-row lg:items-center">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700">
-              <Wallet className="h-5 w-5" />
-            </div>
-            <h2 className="text-base font-black tracking-tight">{t('nav_finance')}</h2>
+        <div className="border-b border-stone-200 bg-white">
+          <div className="mx-auto flex w-full max-w-6xl items-center gap-8 px-3 sm:px-6">
+            <h1 className="sr-only font-heading text-xl font-semibold sm:not-sr-only">{t('nav_finance')}</h1>
+            <nav ref={nav} aria-label={t('nav_finance')} className="no-scrollbar flex min-w-0 flex-1 gap-5 overflow-x-auto sm:gap-7">
+              {tabs.map(({ id, icon: Icon }) => (
+                <a
+                  key={id}
+                  href={`#${id}`}
+                  aria-current={current.id === id ? 'page' : undefined}
+                  className={cn(
+                    'flex h-12 shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] pt-[3px] text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500 sm:h-14',
+                    current.id === id ? 'border-emerald-600 text-stone-900' : 'border-transparent text-stone-500 hover:border-stone-300 hover:text-stone-900',
+                  )}
+                >
+                  <Icon className={cn('hidden h-4 w-4 sm:block', current.id === id && 'text-emerald-700')} />
+                  {t(`fin_tab_${id}`)}
+                </a>
+              ))}
+            </nav>
           </div>
-          <nav className="no-scrollbar flex max-w-full gap-1.5 overflow-x-auto rounded-2xl border border-stone-200 bg-stone-100 p-1.5">
-            {tabs.map(({ id, icon: Icon }) => (
-              <a
-                key={id}
-                href={`#${id}`}
-                aria-current={current.id === id ? 'page' : undefined}
-                className={cn(
-                  'flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold transition',
-                  current.id === id ? 'bg-emerald-600 text-white shadow-xs' : 'text-stone-600 hover:bg-stone-200/50 hover:text-stone-900',
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {t(`fin_tab_${id}`)}
-              </a>
-            ))}
-          </nav>
         </div>
-        <main className="mx-auto w-full max-w-6xl flex-1 space-y-4 p-3 pb-16 sm:p-6">
+        <main className="mx-auto w-full max-w-6xl flex-1 space-y-4 px-3 pb-16 pt-4 sm:px-6 sm:pt-6">
           <View />
         </main>
       </div>
@@ -80,7 +85,7 @@ export function FinanceView() {
         <div
           role="status"
           className={cn(
-            'fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-2xl px-5 py-3 text-sm font-bold text-white shadow-xl',
+            'fixed bottom-6 left-1/2 z-[60] w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-xl',
             toast.type === 'error' ? 'bg-rose-700' : 'bg-stone-900',
           )}
         >

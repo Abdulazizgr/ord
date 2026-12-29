@@ -1,23 +1,28 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowRight, Eye, EyeOff, Layers, Package, Pencil, Plus, Receipt, Tags, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Pencil, Plus, Tags, Trash2, Truck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import {
+  COLORS,
   Empty,
   Field,
   FormModal,
   FundingSource,
+  IconAction,
   Loaded,
   Money,
   MoneyInput,
+  MonthPicker,
   Panel,
   Pill,
   ReasonModal,
   Select,
+  Summary,
   Tabs,
+  addMonths,
   defaultFunding,
   fmt,
   fmtDate,
@@ -35,10 +40,6 @@ import {
   useNotify,
 } from './shared';
 
-const addMonths = (month: string, count: number) => {
-  const [y, m] = month.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1 + count, 1)).toISOString().slice(0, 7);
-};
 const fmtMonths = (first: string, count: number) => (count > 1 ? `${fmtMonth(first)} – ${fmtMonth(addMonths(first, count - 1))}` : fmtMonth(first));
 
 interface Category {
@@ -71,81 +72,81 @@ export function ExpensesTab() {
   const ofType = paidFrom.filter((r) => type === 'ALL' || r.type === type);
   const deleted = ofType.filter((r) => r.cancelledAt).length;
   const rows = ofType.filter((r) => showDeleted || !r.cancelledAt);
+  const days: { day: string; rows: any[] }[] = [];
+  for (const r of rows) {
+    const day = fmtDate(r.date);
+    if (days[days.length - 1]?.day !== day) days.push({ day, rows: [] });
+    days[days.length - 1].rows.push(r);
+  }
 
   return (
     <>
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <input type="month" aria-label={t('fin_month')} className={cn(inputClass, '!h-12 sm:!w-48')} max={thisMonth()} value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
-          {isOwner && (
-            <Tabs
-              value={source}
-              onChange={setSource}
-              tabs={[
-                { value: 'all', label: t('fin_all') },
-                { value: 'dailyCash', label: t('fin_src_daily') },
-                { value: 'owner', label: t('fin_src_owner') },
-              ]}
-            />
-          )}
-        </div>
-        <div className={cn('grid gap-2 sm:flex', isOwner ? 'grid-cols-2' : 'grid-cols-1')}>
-          {isOwner && (
-            <Button size="lg" variant="outline" className="bg-white !text-sm" onClick={() => setDialog('categories')}>
-              <Tags className="h-4 w-4" /> {t('fin_categories')}
-            </Button>
-          )}
-          <Button size="lg" className="!text-sm" onClick={() => setDialog('add')}>
-            <Plus className="h-4 w-4" /> {t('fin_add_expense')}
-          </Button>
-        </div>
-      </div>
+      <MonthPicker value={month} onChange={setMonth} />
 
       <Loaded load={load}>
         {load.data && (
           <>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {(
-                [
-                  ['ALL', 'fin_total', Layers],
-                  ['PURCHASE', 'fin_purchases', Package],
-                  ['EXPENSE', 'fin_expenses', Receipt],
-                ] as const
-              ).map(([id, label, Icon]) => (
-                <button
-                  key={id}
-                  aria-pressed={type === id}
-                  onClick={() => setType(id)}
-                  className={cn(
-                    'flex min-w-0 cursor-pointer items-center gap-3 rounded-2xl border bg-white p-3.5 text-left shadow-xs transition sm:p-4',
-                    id === 'ALL' && 'col-span-2 sm:col-span-1',
-                    type === id ? 'border-emerald-600 ring-1 ring-emerald-600' : 'border-stone-200 hover:border-stone-300',
+            <Summary
+              label={t({ ALL: 'fin_spent', PURCHASE: 'fin_purchases', EXPENSE: 'fin_expenses' }[type])}
+              value={totalOf(type)}
+              action={
+                <>
+                  {isOwner && (
+                    <Button size="lg" variant="outline" className="bg-white !text-sm" onClick={() => setDialog('categories')}>
+                      <Tags className="h-4 w-4" /> {t('fin_categories')}
+                    </Button>
                   )}
-                >
-                  <span className={cn('hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:flex', type === id ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-600')}>
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-xs font-semibold text-stone-500">{t(label)}</span>
-                    <Money value={totalOf(id)} className="block truncate text-lg font-black sm:text-xl" />
-                  </span>
-                </button>
-              ))}
+                  <Button size="lg" className="!text-sm" onClick={() => setDialog('add')}>
+                    <Plus className="h-4 w-4" /> {t('fin_add_expense')}
+                  </Button>
+                </>
+              }
+              segments={
+                type === 'ALL'
+                  ? [
+                      { label: t('fin_purchases'), value: totalOf('PURCHASE'), color: COLORS.purchases },
+                      { label: t('fin_expenses'), value: totalOf('EXPENSE'), color: COLORS.expenses },
+                    ]
+                  : undefined
+              }
+            >
+              {type === 'PURCHASE' && <p className="mt-3 max-w-prose text-sm text-stone-600">{t('fin_purchases_note')}</p>}
+            </Summary>
+
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-between">
+              <Tabs
+                value={type}
+                onChange={setType}
+                tabs={[
+                  { value: 'ALL', label: t('fin_all') },
+                  { value: 'PURCHASE', label: t('fin_supplier_purchases') },
+                  { value: 'EXPENSE', label: t('fin_expenses') },
+                ]}
+              />
+              {isOwner && (
+                <Select aria-label={t('fin_paid_from')} className="sm:w-52" value={source} onChange={(e) => setSource(e.target.value as typeof source)}>
+                  <option value="all">{t('fin_any_source')}</option>
+                  <option value="dailyCash">{t('fin_src_daily')}</option>
+                  <option value="owner">{t('fin_src_owner')}</option>
+                </Select>
+              )}
             </div>
-            {type === 'PURCHASE' && <p className="text-xs font-medium text-stone-500">{t('fin_purchases_note')}</p>}
+
             <Panel className="overflow-hidden !p-0">
               {rows.length === 0 && <Empty>{t('fin_no_expenses')}</Empty>}
-              <ul className="divide-y divide-stone-200">
-                {rows.map((r) => (
-                  <ExpenseRow
-                    key={r.id}
-                    r={r}
-                    amount={amountOf(r)}
-                    onEdit={() => setDialog({ edit: r })}
-                    onDelete={() => setDialog({ remove: r })}
-                  />
-                ))}
-              </ul>
+              {days.map((d) => (
+                <section key={d.day} className="border-b border-stone-200 last:border-b-0">
+                  <h2 className="flex items-baseline justify-between bg-stone-100 px-4 py-2 text-[13px] font-bold text-stone-700 sm:px-5">
+                    {d.day}
+                    <span className="tabular-nums">{fmt(round2(d.rows.filter((r) => !r.cancelledAt).reduce((sum, r) => sum + amountOf(r), 0)))}</span>
+                  </h2>
+                  <ul className="divide-y divide-stone-200">
+                    {d.rows.map((r) => (
+                      <ExpenseRow key={r.id} r={r} amount={amountOf(r)} onEdit={() => setDialog({ edit: r })} onDelete={() => setDialog({ remove: r })} />
+                    ))}
+                  </ul>
+                </section>
+              ))}
             </Panel>
             {deleted > 0 && (
               <Button size="lg" variant="outline" className="w-full bg-white !text-sm" aria-pressed={showDeleted} onClick={() => setShowDeleted(!showDeleted)}>
@@ -183,59 +184,49 @@ export function ExpensesTab() {
 function ExpenseRow({ r, amount, onEdit, onDelete }: { r: any; amount: number; onEdit: () => void; onDelete: () => void }) {
   const { t } = useTranslation();
   const purchase = r.type === 'PURCHASE';
-  const Icon = purchase ? Package : Receipt;
+  const title = t(`fin_cat_${r.title}`, r.title);
+  const category = t(`fin_cat_${r.category}`, r.category);
   const details = [
-    fmtDate(r.date),
-    purchase ? r.kind || t('fin_kind_PURCHASE') : r.title !== r.category && t(`fin_cat_${r.category}`, r.category),
+    purchase ? r.kind || t('fin_kind_PURCHASE') : title !== category && category,
     r.periodMonth && `${t('fin_for_month')} ${fmtMonths(r.periodMonth, r.coverMonths)}`,
     r.recordedByName && `${t('fin_by')} ${r.recordedByName}`,
-    r.notes,
-    r.cancelReason,
   ].filter(Boolean);
+  const paid = r.sources && !r.cancelledAt ? r.sources : null;
+  const split = paid && paid.dailyCash > 0 && paid.owner > 0;
   return (
-    <li className={cn('flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:px-5', r.cancelledAt && 'opacity-70')}>
-      <div className="flex min-w-0 flex-1 items-start gap-3">
-        <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', purchase ? 'bg-stone-100 text-stone-600' : 'bg-emerald-50 text-emerald-700')}>
-          <Icon className="h-5 w-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 text-sm font-black">
-            {t(`fin_cat_${r.title}`, r.title)}
-            {r.cancelledAt && <Pill tone="gray">{t('fin_deleted')}</Pill>}
-          </div>
-          <div className="text-xs font-medium text-stone-500">{details.join(' · ')}</div>
-          {r.sources && !r.cancelledAt && (
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {r.sources.dailyCash > 0 && <Pill tone="green">{`${t('fin_src_daily')}: ${fmt(r.sources.dailyCash)}`}</Pill>}
-              {r.sources.owner > 0 && <Pill tone="amber">{`${t('fin_src_owner')}: ${fmt(r.sources.owner)}`}</Pill>}
-              {r.sources.dailyCash + r.sources.owner === 0 && <Pill tone="red">{t('fin_not_paid')}</Pill>}
-            </div>
-          )}
+    <li className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 px-4 py-3 sm:items-center sm:grid-cols-[minmax(0,1fr)_180px_130px_76px] sm:px-5', r.cancelledAt && 'text-stone-500')}>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+          <span className="min-w-0 break-words">{title}</span>
+          {r.cancelledAt && <Pill tone="gray">{t('fin_deleted')}</Pill>}
         </div>
+        <div className="break-words text-[13px] text-stone-600">{details.join(', ')}</div>
+        {(r.notes || r.cancelReason) && <div className="break-words text-[13px] text-stone-500">{[r.notes, r.cancelReason].filter(Boolean).join('. ')}</div>}
       </div>
-      <div className="flex items-center justify-between gap-4 sm:justify-end">
-        <Money value={amount} className={cn('text-base font-black', r.cancelledAt && 'text-stone-500 line-through')} />
-        {!r.cancelledAt && (
-          <div className="flex gap-2">
-            {r.supplierId ? (
-              // Changes stock and the supplier's credit, so it is corrected where all three are shown
-              <Button variant="outline" className="bg-white" onClick={() => (window.location.hash = `#suppliers/${r.supplierId}`)}>
-                {t('fin_open_supplier')} <ArrowRight className="h-4 w-4" />
-              </Button>
-            ) : r.canChange ? (
-              <>
-                {!purchase && (
-                  <Button variant="outline" className="bg-white" aria-label={`${t('common_edit')}: ${r.title}`} onClick={onEdit}>
-                    <Pencil className="h-4 w-4" /> {t('common_edit')}
-                  </Button>
-                )}
-                <Button variant="outline" size="icon" className="border-rose-200 bg-white text-rose-700 hover:bg-rose-50" title={t('common_delete')} aria-label={`${t('common_delete')}: ${r.title}`} onClick={onDelete}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </>
-            ) : null}
+      <div className="order-3 text-[13px] text-stone-600 sm:order-none">
+        {paid?.dailyCash > 0 && (
+          <div>
+            {t('fin_src_daily')} {split && <span className="font-semibold tabular-nums">{fmt(paid.dailyCash)}</span>}
           </div>
         )}
+        {paid?.owner > 0 && (
+          <div>
+            {t('fin_src_owner')} {split && <span className="font-semibold tabular-nums">{fmt(paid.owner)}</span>}
+          </div>
+        )}
+        {paid && paid.dailyCash + paid.owner === 0 && <Pill tone="red">{t('fin_not_paid')}</Pill>}
+      </div>
+      <Money value={amount} className={cn('text-right text-sm font-bold', r.cancelledAt && 'line-through')} />
+      <div className="order-4 -mr-2 flex justify-end">
+        {r.cancelledAt ? null : r.supplierId ? (
+          // Changes stock and the supplier's credit, so it is corrected where all three are shown
+          <IconAction icon={Truck} label={`${t('fin_open_supplier')}: ${r.kind}`} onClick={() => (window.location.hash = `#suppliers/${r.supplierId}`)} />
+        ) : r.canChange ? (
+          <>
+            {!purchase && <IconAction icon={Pencil} label={`${t('common_edit')}: ${title}`} onClick={onEdit} />}
+            <IconAction danger icon={Trash2} label={`${t('common_delete')}: ${title}`} onClick={onDelete} />
+          </>
+        ) : null}
       </div>
     </li>
   );

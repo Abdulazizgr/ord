@@ -4,17 +4,21 @@ import React, { useState } from 'react';
 import { Lock, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 import {
+  COLORS,
+  DayPicker,
   Empty,
   Field,
   FormModal,
+  IconAction,
   Loaded,
   Money,
   MoneyInput,
   Panel,
   Pill,
   ReasonModal,
+  Split,
+  Summary,
   fmt,
   fmtTime,
   inputClass,
@@ -45,64 +49,65 @@ export function DailyCashTab() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <input type="date" aria-label={t('fin_date')} className={cn(inputClass, '!w-auto')} max={todayKey()} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
-        {canChange && (
-          <div className="flex flex-wrap gap-2">
-            {day.isToday && (
-              <Button variant="secondary" onClick={() => setDialog('tips')}>
-                {t('fin_give_tips')}
-              </Button>
-            )}
-            <Button onClick={() => setDialog(day.openingEntered ? 'close' : 'opening')}>
-              {day.openingEntered ? t('fin_close_day') : t('fin_opening')}
-            </Button>
-          </div>
-        )}
-      </div>
+      <DayPicker value={date} onChange={setDate} />
 
       <Loaded load={load}>
         {day && (
           <>
-            {canChange && !day.openingEntered && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-4 text-sm font-bold text-amber-900">
-                <span>
-                  {t('fin_opening_missing')}
-                  <span className="block text-xs font-medium">{t('fin_opening_hint')}</span>
-                </span>
-                <Button variant="secondary" onClick={() => setDialog('opening')}>
-                  {t('fin_enter')}
-                </Button>
-              </div>
-            )}
-            {day.closed && (
-              <Panel className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                <span className="flex items-center gap-2 text-sm font-bold">
-                  <Lock className="h-4 w-4 text-stone-500" />
-                  {t('fin_closed_by')} {day.closed.byName}, {fmtTime(day.closed.at)}
-                </span>
-                <span className="text-sm">
-                  {t('fin_counted')}: <Money value={day.closed.counted} className="font-black" />
-                </span>
-                <DifferencePill value={day.closed.difference} />
-                {day.closed.notes && <span className="text-xs text-stone-500">{day.closed.notes}</span>}
-                {isOwner && (
-                  <Button variant="secondary" size="sm" className="ml-auto" onClick={() => post('/finance/cash/reopen', { date }).then(saved, (e) => notify(e.message, 'error'))}>
-                    {t('fin_reopen')}
-                  </Button>
-                )}
-              </Panel>
-            )}
+            <Summary
+              label={t('fin_expected')}
+              value={day.expected}
+              tone={day.expected < 0 ? 'bad' : 'plain'}
+              action={
+                canChange && (
+                  <>
+                    {day.isToday && (
+                      <Button size="lg" variant="outline" className="bg-white !text-sm" onClick={() => setDialog('tips')}>
+                        {t('fin_give_tips')}
+                      </Button>
+                    )}
+                    <Button size="lg" className="!text-sm" onClick={() => setDialog(day.openingEntered ? 'close' : 'opening')}>
+                      {day.openingEntered ? t('fin_close_day') : t('fin_enter_opening')}
+                    </Button>
+                  </>
+                )
+              }
+            >
+              {canChange && !day.openingEntered && (
+                <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+                  <strong className="font-bold">{t('fin_opening_missing')}.</strong> {t('fin_opening_hint')}
+                </p>
+              )}
+              {day.closed && (
+                <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-stone-200 pt-4 text-sm">
+                  <span className="font-medium">
+                    {t('fin_counted')}: <Money value={day.closed.counted} className="font-bold" />
+                  </span>
+                  <DifferencePill value={day.closed.difference} />
+                  <span className="flex items-center gap-1.5 text-stone-600">
+                    <Lock className="h-4 w-4" />
+                    {t('fin_closed_by')} {day.closed.byName}, {fmtTime(day.closed.at)}
+                  </span>
+                  {day.closed.notes && <span className="text-stone-600">{day.closed.notes}</span>}
+                  {isOwner && (
+                    <Button variant="outline" className="bg-white sm:ml-auto" onClick={() => post('/finance/cash/reopen', { date }).then(saved, (e) => notify(e.message, 'error'))}>
+                      {t('fin_reopen')}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </Summary>
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-              <Panel className="self-start lg:col-span-2">
-                <dl className="space-y-3 text-sm font-semibold">
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-5">
+              <Panel className="lg:col-span-2">
+                <h2 className="mb-4 text-base font-bold">{t('fin_how_counted')}</h2>
+                <dl className="space-y-3 text-sm">
                   <Row
                     label={
                       <>
                         {t('fin_opening')}{' '}
                         {canChange && day.openingEntered && (
-                          <button onClick={() => setDialog('opening')} className="ml-1 inline-flex h-7 cursor-pointer items-center rounded-lg border border-stone-200 bg-stone-100 px-2.5 text-xs font-bold text-stone-800 transition hover:bg-stone-200">
+                          <button onClick={() => setDialog('opening')} className="-my-1 ml-1 cursor-pointer rounded px-1 py-1 font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
                             {t('fin_change')}
                           </button>
                         )}
@@ -114,43 +119,50 @@ export function DailyCashTab() {
                   {day.cashTips > 0 && <Row label={t('fin_cash_tips')} value={day.cashTips} sign="+" />}
                   <Row label={t('fin_paid_out')} value={day.paidOut} sign="−" />
                   {day.tipsPaid > 0 && <Row label={t('fin_tips_given')} value={day.tipsPaid} sign="−" />}
+                  <div className="flex items-baseline justify-between gap-3 border-t-2 border-stone-900 pt-3">
+                    <dt className="font-bold">{t('fin_expected')}</dt>
+                    <dd className="font-bold tabular-nums">{fmt(day.expected)}</dd>
+                  </div>
                 </dl>
-                <div className="mt-4 border-t border-stone-200 pt-4">
-                  <div className="text-xs font-bold text-stone-500">{t('fin_expected')}</div>
-                  <Money value={day.expected} className={cn('text-3xl font-black', day.expected < 0 ? 'text-rose-700' : 'text-emerald-800')} />
-                </div>
-                {(day.mobileSales > 0 || day.bankSales > 0 || day.otherTips > 0) && (
-                  <dl className="mt-4 space-y-2 rounded-2xl bg-stone-50 p-3 text-xs font-semibold text-stone-600">
-                    <div className="font-bold text-stone-800">{t('fin_not_cash')}</div>
-                    {day.mobileSales > 0 && <Row label={t('fin_mobile')} value={day.mobileSales} />}
-                    {day.bankSales > 0 && <Row label={t('fin_bank')} value={day.bankSales} />}
-                    {day.otherTips > 0 && <Row label={t('fin_other_tips')} value={day.otherTips} />}
-                  </dl>
-                )}
               </Panel>
 
-              <Panel className="lg:col-span-3">
-                <h3 className="mb-2 text-sm font-black">{t('fin_money_taken')}</h3>
-                {day.movements.length === 0 && <Empty>{t('fin_none_taken')}</Empty>}
-                <ul className="divide-y divide-stone-100">
-                  {day.movements.map((m: any) => (
-                    <li key={m.id} className="flex items-center gap-3 py-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-bold">{m.kind === 'EXPENSE' ? t(`fin_cat_${m.description}`, m.description) : m.description || t(`fin_kind_${m.kind}`)}</div>
-                        <div className="text-xs font-medium text-stone-500">
-                          {t(`fin_kind_${m.kind}`)} · {m.recordedByName} · {fmtTime(m.date)}
+              <div className="space-y-4 lg:col-span-3">
+                {day.cashSales + day.mobileSales + day.bankSales > 0 && (
+                  <Panel>
+                    <h2 className="mb-4 text-base font-bold">{t('fin_sold_today')}</h2>
+                    <Split
+                      segments={[
+                        { label: t('fin_in_drawer'), value: day.cashSales, color: COLORS.kept },
+                        { label: t('fin_mobile'), value: day.mobileSales, color: COLORS.mobile },
+                        { label: t('fin_bank'), value: day.bankSales, color: COLORS.bank },
+                      ]}
+                    />
+                    {day.otherTips > 0 && (
+                      <p className="mt-4 border-t border-stone-200 pt-3 text-sm text-stone-600">
+                        {t('fin_other_tips')}: <Money value={day.otherTips} className="font-bold text-stone-900" />
+                      </p>
+                    )}
+                  </Panel>
+                )}
+                <Panel>
+                  <h2 className="text-base font-bold">{t('fin_money_taken')}</h2>
+                  {day.movements.length === 0 && <Empty>{t('fin_none_taken')}</Empty>}
+                  <ul className="mt-1 divide-y divide-stone-200">
+                    {day.movements.map((m: any) => (
+                      <li key={m.id} className="flex items-center gap-3 py-3 last:pb-0">
+                        <div className="min-w-0 flex-1">
+                          <div className="break-words text-sm font-semibold">{m.kind === 'EXPENSE' ? t(`fin_cat_${m.description}`, m.description) : m.description || t(`fin_kind_${m.kind}`)}</div>
+                          <div className="text-[13px] text-stone-600">
+                            {t(`fin_kind_${m.kind}`)}, {fmtTime(m.date)}, {t('fin_by')} {m.recordedByName}
+                          </div>
                         </div>
-                      </div>
-                      <Money value={m.amount} className="text-sm font-black" />
-                      {m.kind === 'TIP_PAYOUT' && canChange && (
-                        <button aria-label={t('fin_cancel_entry')} title={t('fin_cancel_entry')} onClick={() => setDialog({ cancel: m.id })} className="cursor-pointer rounded-lg p-1.5 text-stone-400 hover:bg-rose-50 hover:text-rose-600">
-                          <X className="h-4 w-4" />
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </Panel>
+                        <Money value={m.amount} className="text-sm font-bold" />
+                        {m.kind === 'TIP_PAYOUT' && canChange && <IconAction danger icon={X} label={t('fin_cancel_entry')} onClick={() => setDialog({ cancel: m.id })} />}
+                      </li>
+                    ))}
+                  </ul>
+                </Panel>
+              </div>
             </div>
           </>
         )}
@@ -178,7 +190,7 @@ function Row({ label, value, sign }: { label: React.ReactNode; value: number; si
   return (
     <div className="flex items-baseline justify-between gap-3">
       <dt className="text-stone-600">{label}</dt>
-      <dd className="font-black tabular-nums">
+      <dd className="font-semibold tabular-nums">
         {sign} {fmt(value)}
       </dd>
     </div>
